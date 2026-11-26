@@ -10,27 +10,28 @@ From Google Fonts:
 
 ## Colors
 
-- **Primary**: Sea Green `#06D6A0`, Midnight text
-- **Secondary**: Marigold `#FFC145`, Midnight text
-- **Tertiary**: Coral `#F78C6B`, Midnight text
-- **Information**: Cerulean `#118AB2`, white text
-- **Highlight or alert**: Raspberry `#EF476F`, white text
-- **Ink on light backgrounds**: Midnight `#073B4C`
-- **Ink on dark backgrounds**: Sea Mist `#CDD8DB`
+- **Primary**: Mist Teal `#5B8A8A`, Charcoal text
+- **Secondary**: Slate Blue `#7A8B99`, Charcoal text
+- **Tertiary**: Soft Steel `#9AA8B0`, Charcoal text
+- **Information**: Clear Blue `#3D7EA6`, white text
+- **Highlight or alert**: Dust Rose `#C45C6A`, white text
+- **Ink on light backgrounds**: Charcoal `#1A2B33`
+- **Ink on dark backgrounds**: Sea Mist `#C5D0D4`
 
-Use Sea Green, Marigold and Coral when three things sit side by side, such as a claim's states or chart series. Add Cerulean fourth and Raspberry fifth.
+Use Mist Teal, Slate Blue and Soft Steel when three things sit side by side, such as a claim's states or chart series. Add Clear Blue fourth and Dust Rose fifth. Prefer Mist Teal for most accents; keep secondary and tertiary quiet so the UI stays cool and minimal.
 
 ## Surfaces
 
-- **Light mode**: page background `#F0F4F5`, white panels and cards
-- **Dark mode**: page background `#04232E`, black panels and cards
+- **Light mode**: page background `#F4F6F7`, white panels and cards
+- **Dark mode**: page background `#0B1418`, black panels and cards
 
-Panels are rounded with no outline. Sea Green and Marigold are too bright for small text, so darken them for headings and body text on light backgrounds and lighten them on dark ones.
+Panels are rounded with no outline. Darken Mist Teal and Slate Blue for headings and body text on light backgrounds, and lighten them on dark ones, when contrast needs it.
 
 ## Avoid
 
 - Borders on one edge of a panel, and thin lines across the top of the page
 - Heavy use of gradient fills
+- Warm accents (yellow, orange, coral) and high-chroma mint or raspberry
 
 ## Tone
 
