@@ -5,6 +5,7 @@ import sqlite3
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated, Any, Literal, Self
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
@@ -17,6 +18,7 @@ Status = Literal["waiting", "in_progress", "waiting_for_sign_off", "decided"]
 Outcome = Literal["approve", "decline", "refer"]
 
 APPROVAL_LIMIT: float = load("company.json")["payout_approval_limit"]
+INSTRUCTIONS = Path(__file__).parent / "agent_instructions.md"
 DECISION = (
     "SELECT outcome, payout, reasons, policy_section, decided_at"
     " FROM decisions WHERE claim_id = ?"
@@ -347,6 +349,12 @@ def get_claim_history(customer_id: str, connection: Db) -> list[PreviousClaim]:
 def get_policy_wording() -> Text:
     """Get the policy wording that decisions follow."""
     return Text(text=(DATA / "policy_wording.md").read_text(encoding="utf-8"))
+
+
+@api.get("/agent/instructions", operation_id="get_agent_instructions")
+def get_agent_instructions() -> Text:
+    """Get the UnderCover Agent's instructions."""
+    return Text(text=INSTRUCTIONS.read_text(encoding="utf-8"))
 
 
 @api.get("/handlers", operation_id="list_handlers")

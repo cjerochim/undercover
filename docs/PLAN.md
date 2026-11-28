@@ -140,18 +140,18 @@ Replace the hello-world agent with one that decides claims through the API.
 
 Success criteria:
 
-- [ ] Stub-model tests (no model is called) for:
-  - [ ] an approval under the limit: the claim ends `decided` and paid
-  - [ ] an approval over the limit: the agent's payment is refused, the refusal reaches the model as a tool result, and the claim ends `waiting_for_sign_off` with no payment
-  - [ ] a decline: the claim ends `decided` with no payment
-  - [ ] a retry: the stub model pays twice and gets the same payment back both times, not an error
-  - [ ] the steps: every tool call, tool result and reply is recorded in order with the run's thread id
-  - [ ] the instructions: the system prompt the model receives is the text from `GET /api/v1/agent/instructions`
-  - [ ] the command line: it works only waiting claims, or the ones named, and prints a line for each
-- [ ] `curl -s localhost:8000/api/v1/agent/instructions` returns the instructions
-- [ ] `git grep -n -E "open\(|data/|backend\." -- agent ':!agent/tests'` prints nothing: the agent reaches nothing except through the API
-- [ ] Live, with the model (about a cent on the default model, or free with `MODEL_NAME=openrouter/free`): `uv run -m agent CLM-1001` prints its line, and `GET /api/v1/claims/CLM-1001` shows a decision with two or three sentences of reasons and a policy section, and `GET /api/v1/claims/CLM-1001/steps` shows the tool calls that led to it
-- [ ] `npm run check:python` passes with coverage of at least 80%
+- [x] Stub-model tests (no model is called) for:
+  - [x] an approval under the limit: the claim ends `decided` and paid
+  - [x] an approval over the limit: the agent's payment is refused, the refusal reaches the model as a tool result, and the claim ends `waiting_for_sign_off` with no payment
+  - [x] a decline: the claim ends `decided` with no payment
+  - [x] a retry: the stub model pays twice and gets the same payment back both times, not an error
+  - [x] the steps: every tool call, tool result and reply is recorded in order with the run's thread id
+  - [x] the instructions: the system prompt the model receives is the text from `GET /api/v1/agent/instructions`
+  - [x] the command line: it works only waiting claims, or the ones named, and prints a line for each
+- [x] `curl -s localhost:8000/api/v1/agent/instructions` returns the instructions
+- [x] `git grep -n -E "open\(|data/|backend\." -- agent ':!agent/tests'` prints nothing: the agent reaches nothing except through the API
+- [x] Live, with the model (about a cent on the default model, or free with `MODEL_NAME=openrouter/free`): `uv run -m agent CLM-1001` prints its line, and `GET /api/v1/claims/CLM-1001` shows a decision with two or three sentences of reasons and a policy section, and `GET /api/v1/claims/CLM-1001/steps` shows the tool calls that led to it
+- [x] `npm run check:python` passes with coverage of at least 80%
 
 ## Phase 4: The dashboard, the queue and the instructions
 
