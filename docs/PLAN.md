@@ -166,17 +166,17 @@ The brand, the app's frame and the two simpler pages.
 
 Success criteria:
 
-- [ ] Vitest tests for the queue (counts, filtering, rows and links), the instructions page and the routes
-- [ ] `e2e/health.spec.ts` is replaced by a queue test in `e2e/pilot.spec.ts`
-- [ ] In the browser with the Playwright MCP server, after `uv run -m backend.seed` and `npm run dev`:
-  - [ ] `http://localhost:5173` shows the four tiles, with Waiting at 25, and 25 rows
-  - [ ] `CLM-1002` shows $1,150.00 claimed
-  - [ ] Clicking the Waiting tile filters the table, and clicking it again shows all claims
-  - [ ] Clicking a row goes to `#/claims/CLM-1001`
-  - [ ] `#/instructions` shows the instructions with no text box or edit button
-  - [ ] The body's computed font is Instrument Sans and the page background is `#F4F6F7`
-  - [ ] The console has no errors
-- [ ] `npm run check:ts` passes with coverage of at least 80%
+- [x] Vitest tests for the queue (counts, filtering, rows and links), the instructions page and the routes
+- [x] `e2e/health.spec.ts` is replaced by a queue test in `e2e/pilot.spec.ts`
+- [x] In the browser with the Playwright MCP server, after `uv run -m backend.seed` and `npm run dev`:
+  - [x] `http://localhost:5173` shows the four tiles, with Waiting at 25, and 25 rows
+  - [x] `CLM-1002` shows $1,150.00 claimed
+  - [x] Clicking the Waiting tile filters the table, and clicking it again shows all claims
+  - [x] Clicking a row goes to `#/claims/CLM-1001`
+  - [x] `#/instructions` shows the instructions with no text box or edit button
+  - [x] The body's computed font is Instrument Sans and the page background is `#F4F6F7`
+  - [x] The console has no errors
+- [x] `npm run check:ts` passes with coverage of at least 80%
 
 ## Phase 5: The claim page
 
