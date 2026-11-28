@@ -122,11 +122,11 @@ it("shows a waiting claim in full, with no decision", async () => {
   stubApi(routes(waiting));
   render(<ClaimPage claimId="CLM-1003" />);
   expect(await screen.findByText("Waiting")).toBeDefined();
-  expect(screen.getByText("Aiko Tanaka")).toBeDefined();
+  expect(await screen.findByText("UnderCover Premium")).toBeDefined();
+  expect(screen.getAllByText("Aiko Tanaka")).toHaveLength(2);
   expect(screen.getByText(waiting.story)).toBeDefined();
   expect(screen.getAllByText("$3,800.00")).toHaveLength(3);
   expect(screen.getByText(/Kyoto General Hospital/)).toBeDefined();
-  expect(await screen.findByText("UnderCover Premium")).toBeDefined();
   expect(screen.getByText("Adventure Sports")).toBeDefined();
   expect(screen.getByText(/Bag arrived a day late/)).toBeDefined();
   expect(screen.getByText("No decision yet.")).toBeDefined();
