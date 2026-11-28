@@ -45,9 +45,7 @@ it("follows the hash to each page", async () => {
     window.history.replaceState(null, "", "#/claims/CLM-1001");
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   });
-  expect(
-    await screen.findByRole("heading", { name: "CLM-1001" }),
-  ).toBeDefined();
+  expect(await screen.findByText("Loading CLM-1001…")).toBeDefined();
 
   act(() => {
     window.history.replaceState(null, "", "#/");

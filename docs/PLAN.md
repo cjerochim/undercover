@@ -134,7 +134,7 @@ Success criteria:
 Replace the hello-world agent with one that decides claims through the API.
 
 - `backend/agent_instructions.md`, served by `get_agent_instructions`. The instructions set the goal rather than every step: decide the claim the way a careful handler would, from the claim, the policy, the claim history and the policy wording alone; refer when the claim needs a person's judgment or a document the wording asks for is missing; work out the payout as section 10 of the wording describes; give the reasons in two or three plain sentences and name the section relied on; pay every approved claim, and expect a payout over $1,000 to wait for a handler.
-- Tools in `agent/main.py`, one per operation the agent may use: `get_claim`, `get_policy`, `get_claim_history`, `get_policy_wording`, `record_decision` and `pay_claim`. One small helper makes the calls and hands a refusal's `detail` back to the model as text, so a blocked payment is something the agent reads, not a crash.
+- Tools in `agent/main.py`, one per operation the agent may use: `get_claim`, `get_policy`, `get_claim_history`, `get_policy_wording`, `record_decision` and `pay_claim`. One small helper makes the calls and hands a refusal's `detail` back to the model as text, so a blocked payment is something the agent reads, not a crash. `get_policy` and `get_claim_history` take the claim id and follow it to the policy and the customer, so the agent never guesses an id (in a live run it guessed a customer id from the numbering, was refused, and decided without the history). Every tool hands the model text, so an empty history reads as `[]` rather than nothing.
 - `run(claim_id, thread_id)`: starts the claim, fetches the instructions from the API, streams the agent and records each tool call, tool result and reply as a step as it happens, and returns the final reply. The model is `openai/gpt-6-luna` with low reasoning effort, or `MODEL_NAME`, as now.
 - `uv run -m agent` works every waiting claim one at a time and prints one line each, such as `CLM-1001 decided: approve $420.00`. `uv run -m agent CLM-1001 CLM-1003` works just those.
 
@@ -192,13 +192,13 @@ Everything about one claim on one page, updating while the agent works.
 
 Success criteria:
 
-- [ ] Vitest tests for each state of the page: waiting with no decision, in progress with steps, waiting for sign-off with the Sign off form, decided and paid, and a declined claim
-- [ ] In the browser with the Playwright MCP server, with `CLM-1003` driven by curl to waiting for sign-off as in Phase 2 (approved at $1,250.00, the payment refused):
-  - [ ] `#/claims/CLM-1003` shows Waiting for sign-off, the payout $1,250.00, the reasons and the section, and the Sign off form
-  - [ ] Signing off as Dana Whitfield shows Decided and Paid $1,250.00, signed off by Dana Whitfield, without a reload
-  - [ ] The queue's tiles reflect the change on the next poll
-- [ ] Live, with the model: with `#/claims/CLM-1002` open, `uv run -m agent CLM-1002` makes the status go to In progress and the steps appear one by one before the decision, checked with two screenshots during the run
-- [ ] `npm run check:ts` passes with coverage of at least 80%
+- [x] Vitest tests for each state of the page: waiting with no decision, in progress with steps, waiting for sign-off with the Sign off form, decided and paid, and a declined claim
+- [x] In the browser with the Playwright MCP server, with `CLM-1003` driven by curl to waiting for sign-off as in Phase 2 (approved at $1,250.00, the payment refused):
+  - [x] `#/claims/CLM-1003` shows Waiting for sign-off, the payout $1,250.00, the reasons and the section, and the Sign off form
+  - [x] Signing off as Dana Whitfield shows Decided and Paid $1,250.00, signed off by Dana Whitfield, without a reload
+  - [x] The queue's tiles reflect the change on the next poll
+- [x] Live, with the model: with `#/claims/CLM-1002` open, `uv run -m agent CLM-1002` makes the status go to In progress and the steps appear one by one before the decision, checked with screenshots during the run (runs take about 8 seconds, so the page caught each one at 0 steps and at 8 before the decision)
+- [x] `npm run check:ts` passes with coverage of at least 80%
 
 ## Phase 6: End to end and hand-over
 

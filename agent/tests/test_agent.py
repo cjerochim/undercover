@@ -1,3 +1,4 @@
+import json
 from typing import Any
 from uuid import uuid4
 
@@ -51,8 +52,8 @@ def decision(claim_id: str, outcome: str, payout: float) -> AIMessage:
 def approves(claim_id: str, payout: float, payments: int = 1) -> StubModel:
     return stub(
         call("get_claim", claim_id=claim_id),
-        call("get_policy", policy_id="POL-2001"),
-        call("get_claim_history", customer_id="CUS-3001"),
+        call("get_policy", claim_id=claim_id),
+        call("get_claim_history", claim_id=claim_id),
         call("get_policy_wording"),
         decision(claim_id, "approve", payout),
         *[call("pay_claim", claim_id=claim_id, amount=payout) for _ in range(payments)],
@@ -191,3 +192,14 @@ def test_the_command_line_works_the_named_claims(monkeypatch, capsys):
         "CLM-1003 waiting for sign off: approve $1,250.00",
         "Refused: CLM-9999 not found",
     ]
+
+
+def test_the_policy_and_history_come_from_the_claim():
+    policy = json.loads(main.get_policy.invoke({"claim_id": "CLM-1001"}))
+    assert policy["policy_id"] == "POL-2001"
+    history = json.loads(main.get_claim_history.invoke({"claim_id": "CLM-1001"}))
+    assert [c["claim_id"] for c in history] == ["CLM-0412"]
+    assert main.get_claim_history.invoke({"claim_id": "CLM-1006"}) == "[]"
+    assert main.get_policy.invoke({"claim_id": "CLM-9999"}) == (
+        "Refused: CLM-9999 not found"
+    )

@@ -1,0 +1,239 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type { Claim, Decision, Step } from "./api";
+import { ClaimPage } from "./ClaimPage";
+import { stubApi } from "./testing";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const waiting: Claim = {
+  claim_id: "CLM-1003",
+  status: "waiting",
+  decision: null,
+  payment: null,
+  policy_id: "POL-2003",
+  customer_id: "CUS-3003",
+  customer_name: "Aiko Tanaka",
+  claim_type: "emergency_medical",
+  submitted_on: "2026-07-06",
+  incident_date: "2026-07-01",
+  incident_location: "Kyoto, Japan",
+  summary: "Hospital visit abroad after a fall",
+  story: "I slipped on wet stairs and broke my wrist.",
+  items: [{ description: "Hospital bill", category: "medical", amount: 3800 }],
+  amount_claimed: 3800,
+  documents: [
+    {
+      name: "Hospital bill",
+      type: "medical_bill",
+      content: "Kyoto General Hospital. Total $3,800.00.",
+    },
+  ],
+};
+
+const approval: Decision = {
+  outcome: "approve",
+  payout: 1250,
+  reasons: "The fall is a sudden injury the policy covers.",
+  policy_section: "Section 7, Emergency Medical",
+  decided_at: "2026-11-28T02:00:00+00:00",
+};
+
+const steps: Step[] = [
+  {
+    step_id: 1,
+    thread_id: "t-1",
+    kind: "tool_call",
+    name: "get_claim",
+    content: '{"claim_id": "CLM-1003"}',
+    recorded_at: "2026-11-28T02:00:00+00:00",
+  },
+  {
+    step_id: 2,
+    thread_id: "t-1",
+    kind: "tool_result",
+    name: "get_claim",
+    content: '{"claim_id": "CLM-1003", "story": "I slipped"}',
+    recorded_at: "2026-11-28T02:00:01+00:00",
+  },
+  {
+    step_id: 3,
+    thread_id: "t-1",
+    kind: "tool_result",
+    name: "pay_claim",
+    content: "Refused: A payout over $1,000.00 waits for a handler's sign-off",
+    recorded_at: "2026-11-28T02:00:02+00:00",
+  },
+  {
+    step_id: 4,
+    thread_id: "t-1",
+    kind: "reply",
+    name: "",
+    content: "Approved $1,250.00, waiting for sign-off.",
+    recorded_at: "2026-11-28T02:00:03+00:00",
+  },
+];
+
+function routes(
+  claim: Claim,
+  claimSteps: Step[] = [],
+): Record<string, unknown> {
+  return {
+    "GET /claims/CLM-1003": claim,
+    "GET /claims/CLM-1003/steps": claimSteps,
+    "GET /handlers": [
+      {
+        handler_id: "HND-01",
+        name: "Dana Whitfield",
+        role: "Senior Claims Handler",
+        can_approve_over_limit: true,
+      },
+    ],
+    "GET /policies/POL-2003": {
+      policy_id: "POL-2003",
+      plan: { name: "UnderCover Premium", deductible: 50 },
+      add_ons: [{ add_on: "adventure_sports", name: "Adventure Sports" }],
+      purchased_on: "2026-05-01",
+      trip: {
+        destination: "Kyoto, Japan",
+        departs_on: "2026-06-28",
+        returns_on: "2026-07-08",
+        trip_cost: 4200,
+      },
+      travelers: ["Aiko Tanaka"],
+    },
+    "GET /customers/CUS-3003/claims": [
+      {
+        claim_id: "CLM-0300",
+        filed_on: "2025-02-01",
+        claim_type: "baggage_delay",
+        summary: "Bag arrived a day late",
+        outcome: "approved",
+        amount_paid: 80,
+      },
+    ],
+  };
+}
+
+it("shows a waiting claim in full, with no decision", async () => {
+  stubApi(routes(waiting));
+  render(<ClaimPage claimId="CLM-1003" />);
+  expect(await screen.findByText("Waiting")).toBeDefined();
+  expect(screen.getByText("Aiko Tanaka")).toBeDefined();
+  expect(screen.getByText(waiting.story)).toBeDefined();
+  expect(screen.getAllByText("$3,800.00")).toHaveLength(3);
+  expect(screen.getByText(/Kyoto General Hospital/)).toBeDefined();
+  expect(await screen.findByText("UnderCover Premium")).toBeDefined();
+  expect(screen.getByText("Adventure Sports")).toBeDefined();
+  expect(screen.getByText(/Bag arrived a day late/)).toBeDefined();
+  expect(screen.getByText("No decision yet.")).toBeDefined();
+  expect(screen.getByText("Not paid yet.")).toBeDefined();
+  expect(screen.getByText("No steps yet.")).toBeDefined();
+});
+
+it("shows the agent's steps while it works", async () => {
+  stubApi(routes({ ...waiting, status: "in_progress" }, steps));
+  render(<ClaimPage claimId="CLM-1003" />);
+  expect(await screen.findByText("In progress")).toBeDefined();
+  expect(await screen.findByText("Read the claim")).toBeDefined();
+  expect(screen.getByText('{"claim_id": "CLM-1003"}')).toBeDefined();
+  expect(screen.getByText("The answer to get_claim")).toBeDefined();
+  expect(
+    screen.getAllByText(
+      "Refused: A payout over $1,000.00 waits for a handler's sign-off",
+    ),
+  ).toHaveLength(2);
+  expect(
+    screen.getByText("Approved $1,250.00, waiting for sign-off."),
+  ).toBeDefined();
+});
+
+it("signs off a payout over the limit", async () => {
+  const pending = { ...waiting, status: "waiting_for_sign_off" as const };
+  const answers = routes({ ...pending, decision: approval }, steps);
+  const posted = stubApi(answers);
+  render(<ClaimPage claimId="CLM-1003" />);
+  expect(await screen.findByText("Waiting for sign-off")).toBeDefined();
+  expect(screen.getByText(approval.reasons)).toBeDefined();
+  expect(screen.getByText(/Section 7, Emergency Medical/)).toBeDefined();
+  expect(
+    screen.getByText("The payout of $1,250.00 waits for a handler's sign-off."),
+  ).toBeDefined();
+  const button = screen.getByRole("button", { name: "Sign off" });
+  expect(button.hasAttribute("disabled")).toBe(true);
+
+  const decided = {
+    ...waiting,
+    status: "decided" as const,
+    decision: approval,
+    payment: {
+      amount: 1250,
+      signed_off_by: "HND-01",
+      paid_at: "2026-11-28T02:05:00+00:00",
+    },
+  };
+  answers["POST /claims/CLM-1003/sign-off"] = decided;
+  answers["GET /claims/CLM-1003"] = decided;
+  fireEvent.change(await screen.findByRole("combobox"), {
+    target: { value: "HND-01" },
+  });
+  fireEvent.click(button);
+  expect(
+    await screen.findByText(/Paid \$1,250.00, signed off by Dana Whitfield/),
+  ).toBeDefined();
+  expect(screen.getByText("Decided")).toBeDefined();
+  expect(posted).toEqual([
+    { path: "/claims/CLM-1003/sign-off", body: { handler_id: "HND-01" } },
+  ]);
+});
+
+it("says why a sign-off was refused", async () => {
+  const pending = { ...waiting, status: "waiting_for_sign_off" as const };
+  stubApi({
+    ...routes({ ...pending, decision: approval }),
+    "POST /claims/CLM-1003/sign-off": () =>
+      new Response(JSON.stringify({ detail: "CLM-1003 is already paid" }), {
+        status: 409,
+      }),
+  });
+  render(<ClaimPage claimId="CLM-1003" />);
+  fireEvent.change(await screen.findByRole("combobox"), {
+    target: { value: "HND-01" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Sign off" }));
+  expect(await screen.findByText("CLM-1003 is already paid")).toBeDefined();
+});
+
+it("shows a claim paid without a sign-off", async () => {
+  stubApi(
+    routes({
+      ...waiting,
+      status: "decided",
+      decision: { ...approval, payout: 420 },
+      payment: {
+        amount: 420,
+        signed_off_by: null,
+        paid_at: "2026-11-28T02:05:00+00:00",
+      },
+    }),
+  );
+  render(<ClaimPage claimId="CLM-1003" />);
+  const paid = await screen.findByText(/Paid \$420.00/);
+  expect(paid.textContent).not.toContain("signed off");
+});
+
+it("shows a declined claim, with no payment", async () => {
+  stubApi(
+    routes({
+      ...waiting,
+      status: "decided",
+      decision: { ...approval, outcome: "decline", payout: 0 },
+    }),
+  );
+  render(<ClaimPage claimId="CLM-1003" />);
+  expect(await screen.findByText("Decline")).toBeDefined();
+  expect(screen.getByText("No payment: the claim was declined.")).toBeDefined();
+});

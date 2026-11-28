@@ -45,22 +45,33 @@ def post(path: str, body: dict[str, Any]) -> Any:
         return answer(client.post(path, json=body))
 
 
+def text(result: Any) -> str:
+    """Hand the model a result as text, so an empty list still reads as an answer."""
+    return result if isinstance(result, str) else json.dumps(result)
+
+
+def linked(claim_id: str, field: str, path: str) -> str:
+    """Read the record a claim points to, so the agent never has to guess its id."""
+    claim = get(f"/claims/{claim_id}")
+    return text(claim if isinstance(claim, str) else get(path.format(claim[field])))
+
+
 @tool
-def get_claim(claim_id: str) -> Any:
+def get_claim(claim_id: str) -> str:
     """Read a claim: the customer's story, the items claimed and the documents."""
-    return get(f"/claims/{claim_id}")
+    return text(get(f"/claims/{claim_id}"))
 
 
 @tool
-def get_policy(policy_id: str) -> Any:
-    """Read a policy: its plan's limits, its add-ons, the trip and the travelers."""
-    return get(f"/policies/{policy_id}")
+def get_policy(claim_id: str) -> str:
+    """Read the policy behind a claim: its plan's limits, add-ons and trip."""
+    return linked(claim_id, "policy_id", "/policies/{}")
 
 
 @tool
-def get_claim_history(customer_id: str) -> Any:
-    """Read a customer's earlier claims."""
-    return get(f"/customers/{customer_id}/claims")
+def get_claim_history(claim_id: str) -> str:
+    """Read the earlier claims of the customer behind a claim."""
+    return linked(claim_id, "customer_id", "/customers/{}/claims")
 
 
 @tool
@@ -76,27 +87,29 @@ def record_decision(
     payout: float,
     reasons: str,
     policy_section: str,
-) -> Any:
+) -> str:
     """Record your decision on a claim, once.
 
     The payout is zero unless you approve. Give the reasons in two or three
     sentences, and the section of the policy wording the decision rests on.
     """
-    return post(
-        f"/claims/{claim_id}/decision",
-        {
-            "outcome": outcome,
-            "payout": payout,
-            "reasons": reasons,
-            "policy_section": policy_section,
-        },
+    return text(
+        post(
+            f"/claims/{claim_id}/decision",
+            {
+                "outcome": outcome,
+                "payout": payout,
+                "reasons": reasons,
+                "policy_section": policy_section,
+            },
+        )
     )
 
 
 @tool
-def pay_claim(claim_id: str, amount: float) -> Any:
+def pay_claim(claim_id: str, amount: float) -> str:
     """Pay an approved claim its payout."""
-    return post(f"/claims/{claim_id}/payment", {"amount": amount})
+    return text(post(f"/claims/{claim_id}/payment", {"amount": amount}))
 
 
 TOOLS = [
