@@ -210,12 +210,12 @@ Prove the whole flow in Playwright, run the agent on a few real claims and leave
 
 Success criteria:
 
-- [ ] `npm run e2e` passes with the dev servers stopped, and again with them running
-- [ ] A claim decided in the development database is still decided after `npm run check`
-- [ ] Live, with the model (a few cents on the default model): after `uv run -m backend.seed`, `uv run -m agent CLM-1001 CLM-1003 CLM-1005 CLM-1012 CLM-1016` prints a line for each. Every claim ends `decided` or `waiting_for_sign_off` with two or three sentences of reasons and a section, and no approval over $1,000.00 has a payment until it's signed off
-- [ ] The same five claims look right in the browser with the Playwright MCP server: the queue's counts, each claim's decision and steps, and the Sign off form on each claim over the limit
-- [ ] `docs/STATUS.md` lists `npm run dev`, `uv run -m agent`, `uv run -m backend.seed` and `npm run check`, and what each does
-- [ ] `npm run check` passes: ruff, pyright, pytest, ESLint, Prettier, tsc, vitest and Playwright
+- [x] `npm run e2e` passes with the dev servers stopped, and again with them running
+- [x] A claim decided in the development database is still decided after `npm run check`
+- [x] Live, with the model (a few cents on the default model): after `uv run -m backend.seed`, `uv run -m agent CLM-1001 CLM-1003 CLM-1005 CLM-1012 CLM-1016` prints a line for each. Every claim ends `decided` or `waiting_for_sign_off` with two or three sentences of reasons and a section, and no approval over $1,000.00 has a payment until it's signed off
+- [x] The same five claims look right in the browser with the Playwright MCP server: the queue's counts, each claim's decision and steps, and the Sign off form on each claim over the limit
+- [x] `docs/STATUS.md` lists `npm run dev`, `uv run -m agent`, `uv run -m backend.seed` and `npm run check`, and what each does
+- [x] `npm run check` passes: ruff, pyright, pytest, ESLint, Prettier, tsc, vitest and Playwright
 
 ## Not in the pilot
 

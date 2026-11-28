@@ -1,20 +1,27 @@
 import { defineConfig } from "@playwright/test";
 
+// The end-to-end tests run their own backend and dashboard on their own
+// database, so they never touch the claims decided in development.
+const backend = "http://127.0.0.1:8001";
+
 export default defineConfig({
   testDir: "e2e",
   outputDir: "e2e/test-results",
   reporter: "list",
-  use: { baseURL: "http://localhost:5173" },
+  use: { baseURL: "http://localhost:5174" },
   webServer: [
     {
-      command: "uv run -m uvicorn backend.main:app --port 8000",
-      url: "http://127.0.0.1:8000/api/v1/health",
-      reuseExistingServer: true,
+      command:
+        "uv run -m backend.seed && uv run -m uvicorn backend.main:app --port 8001",
+      url: `${backend}/api/v1/health`,
+      env: { UNDERCOVER_DB: "e2e/undercover-e2e.db" },
+      reuseExistingServer: false,
     },
     {
-      command: "npx vite dashboard --port 5173 --strictPort",
-      url: "http://localhost:5173",
-      reuseExistingServer: true,
+      command: "npx vite dashboard --port 5174 --strictPort",
+      url: "http://localhost:5174",
+      env: { BACKEND_URL: backend },
+      reuseExistingServer: false,
     },
   ],
 });
