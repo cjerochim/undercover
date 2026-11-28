@@ -54,6 +54,13 @@ MOVES: dict[str, tuple[set[str], str]] = {
     "sign off": ({"waiting_for_sign_off"}, "decided"),
 }
 
+STATUS_WORDS = {
+    "waiting": "waiting",
+    "in_progress": "in progress",
+    "waiting_for_sign_off": "waiting for sign-off",
+    "decided": "decided",
+}
+
 
 def path() -> Path:
     """Return the database's path, from UNDERCOVER_DB if it's set."""

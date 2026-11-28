@@ -110,24 +110,24 @@ Add the operations that change a claim, with the status table and the payment gu
 
 Success criteria:
 
-- [ ] A test for each allowed transition and each refusal: starting a decided claim, deciding before starting, a second decision that differs from the first, signing off a claim that isn't waiting for sign-off, and signing off as an unknown handler (404)
-- [ ] A test for each repeat: `start`, the same decision, the same payment and the same sign-off each return 200 with the result of the first call, and the database holds one decision and one payment
-- [ ] A test that sends the same payment from two threads at once and finds one payment
-- [ ] The payment guard, by curl on `CLM-1003`:
-  - [ ] `POST .../start` returns `"status": "in_progress"`
-  - [ ] `POST .../decision` approving $1,250.00 returns `"status": "waiting_for_sign_off"`
-  - [ ] `POST .../payment` for 1250 returns 409 with `A payout over $1,000.00 waits for a handler's sign-off`
-  - [ ] `GET /api/v1/claims/CLM-1003` still shows `"payment": null`
-  - [ ] `POST .../sign-off` as `HND-01` returns `"status": "decided"` and a payment of 1250 signed off by Dana Whitfield
-  - [ ] A `POST .../payment` for 1250 now returns 200 with that same payment, and `GET /api/v1/claims/CLM-1003` shows one payment
-  - [ ] A `POST .../sign-off` as `HND-02` returns 409
-- [ ] Under the limit, on `CLM-1001`: approving $420.00 leaves it `decided`; paying 400 returns 409 (doesn't match the payout); paying 420 returns 200
-- [ ] A declined claim refuses payment with 409
-- [ ] A decision with outcome `maybe`, or a decline with a payout above zero, returns 422
-- [ ] Two steps posted to `CLM-1001` come back from `list_steps` in order, with their thread id
-- [ ] `GET /api/v1/claims` shows the decision's outcome and payout for the claims decided above
-- [ ] `uv run -m backend.seed` puts every claim back to `waiting`
-- [ ] `npm run check:python` passes with coverage of at least 80%
+- [x] A test for each allowed transition and each refusal: starting a decided claim, deciding before starting, a second decision that differs from the first, signing off a claim that isn't waiting for sign-off, and signing off as an unknown handler (404)
+- [x] A test for each repeat: `start`, the same decision, the same payment and the same sign-off each return 200 with the result of the first call, and the database holds one decision and one payment
+- [x] A test that sends the same payment from two threads at once and finds one payment
+- [x] The payment guard, by curl on `CLM-1003`:
+  - [x] `POST .../start` returns `"status": "in_progress"`
+  - [x] `POST .../decision` approving $1,250.00 returns `"status": "waiting_for_sign_off"`
+  - [x] `POST .../payment` for 1250 returns 409 with `A payout over $1,000.00 waits for a handler's sign-off`
+  - [x] `GET /api/v1/claims/CLM-1003` still shows `"payment": null`
+  - [x] `POST .../sign-off` as `HND-01` returns `"status": "decided"` and a payment of 1250 signed off by Dana Whitfield
+  - [x] A `POST .../payment` for 1250 now returns 200 with that same payment, and `GET /api/v1/claims/CLM-1003` shows one payment
+  - [x] A `POST .../sign-off` as `HND-02` returns 409
+- [x] Under the limit, on `CLM-1001`: approving $420.00 leaves it `decided`; paying 400 returns 409 (doesn't match the payout); paying 420 returns 200
+- [x] A declined claim refuses payment with 409
+- [x] A decision with outcome `maybe`, or a decline with a payout above zero, returns 422
+- [x] Two steps posted to `CLM-1001` come back from `list_steps` in order, with their thread id
+- [x] `GET /api/v1/claims` shows the decision's outcome and payout for the claims decided above
+- [x] `uv run -m backend.seed` puts every claim back to `waiting`
+- [x] `npm run check:python` passes with coverage of at least 80%
 
 ## Phase 3: The UnderCover Agent
 
