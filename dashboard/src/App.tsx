@@ -4,7 +4,7 @@ export function App() {
   const [status, setStatus] = useState("checking");
 
   useEffect(() => {
-    void fetch("/api/health")
+    void fetch("/api/v1/health")
       .then((response) => (response.ok ? "up" : "down"))
       .catch(() => "down")
       .then(setStatus);

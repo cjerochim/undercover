@@ -28,7 +28,7 @@ def backend() -> httpx.Client:
 def check_backend() -> str:
     """Check whether the UnderCover backend is running."""
     with backend() as client:
-        response = client.get("/api/health")
+        response = client.get("/api/v1/health")
     response.raise_for_status()
     return response.json()["status"]
 
