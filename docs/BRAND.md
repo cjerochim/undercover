@@ -4,9 +4,8 @@
 
 From Google Fonts:
 
-- **Headings and body**: Instrument Sans
-- **Accent (a tagline or a quote)**: Instrument Serif
-- **Code, numbers and identifiers**: JetBrains Mono
+- **Everything**: Instrument Sans, one font across the product, with tabular figures for amounts, counts and identifiers
+- **The agent's steps (its tool calls and results)**: JetBrains Mono
 
 ## Colors
 
@@ -19,6 +18,8 @@ From Google Fonts:
 - **Ink on dark backgrounds**: Sea Mist `#C5D0D4`
 
 Use Mist Teal, Slate Blue and Soft Steel when three things sit side by side, such as a claim's states or chart series. Add Clear Blue fourth and Dust Rose fifth. Prefer Mist Teal for most accents; keep secondary and tertiary quiet so the UI stays cool and minimal.
+
+Chips, such as a claim's status, are a light tint of their color on the panel, with a dot of the full color and text in a darker shade of it (a lighter shade in dark mode). Text on a chip, a button or a panel has at least 4.5:1 contrast.
 
 ## Surfaces
 

@@ -47,7 +47,7 @@ function Facts({ claim }: Readonly<{ claim: Claim }>) {
       </div>
       <div>
         <dt>Claimed</dt>
-        <dd className="mono">{money(claim.amount_claimed)}</dd>
+        <dd className="tabular">{money(claim.amount_claimed)}</dd>
       </div>
     </dl>
   );
@@ -100,7 +100,7 @@ function ThePolicy({
   return (
     <section className="panel">
       <h2>
-        Policy <span className="mono quiet small">{policy.policy_id}</span>
+        Policy <span className="quiet small">{policy.policy_id}</span>
       </h2>
       <dl className="facts">
         <div>
@@ -120,7 +120,7 @@ function ThePolicy({
         </div>
         <div>
           <dt>Trip cost</dt>
-          <dd className="mono">{money(policy.trip.trip_cost)}</dd>
+          <dd className="tabular">{money(policy.trip.trip_cost)}</dd>
         </div>
         <div>
           <dt>Travelers</dt>
@@ -134,7 +134,7 @@ function ThePolicy({
         <ul className="history">
           {history.map((earlier) => (
             <li key={earlier.claim_id}>
-              <span className="mono">{earlier.claim_id}</span>{" "}
+              <span className="tabular">{earlier.claim_id}</span>{" "}
               {day(earlier.filed_on)}: {earlier.summary}.{" "}
               <span className="quiet">
                 {label(earlier.outcome)}, {money(earlier.amount_paid)} paid
@@ -158,7 +158,7 @@ function TheDecision({ claim }: Readonly<{ claim: Claim }>) {
             <span className={`badge outcome-${decision.outcome}`}>
               {OUTCOMES[decision.outcome]}
             </span>
-            <span className="payout mono">{money(decision.payout)}</span>
+            <span className="payout tabular">{money(decision.payout)}</span>
           </p>
           <blockquote className="reasons">{decision.reasons}</blockquote>
           <p className="quiet small">
@@ -315,7 +315,7 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
       <a href="#/">Back to the queue</a>
       <section className="panel claim-head">
         <div className="claim-title">
-          <h1 className="mono">{claim.claim_id}</h1>
+          <h1>{claim.claim_id}</h1>
           <span className={`badge status-${claim.status}`}>
             {STATUSES[claim.status]}
           </span>

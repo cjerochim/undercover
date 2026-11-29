@@ -62,7 +62,7 @@ export function Queue() {
             {shown.map((claim) => (
               <tr key={claim.claim_id}>
                 <td>
-                  <a className="mono" href={`#/claims/${claim.claim_id}`}>
+                  <a className="tabular" href={`#/claims/${claim.claim_id}`}>
                     {claim.claim_id}
                   </a>
                   <div className="quiet small">{claim.summary}</div>
@@ -71,14 +71,14 @@ export function Queue() {
                 <td>{label(claim.claim_type)}</td>
                 <td>{label(claim.plan)}</td>
                 <td className="nowrap">{day(claim.submitted_on)}</td>
-                <td className="number mono">{money(claim.amount_claimed)}</td>
+                <td className="number">{money(claim.amount_claimed)}</td>
                 <td>
                   <span className={`badge status-${claim.status}`}>
                     {STATUSES[claim.status]}
                   </span>
                 </td>
                 <td>{claim.outcome ? OUTCOMES[claim.outcome] : "—"}</td>
-                <td className="number mono">
+                <td className="number">
                   {claim.payout === null ? "—" : money(claim.payout)}
                 </td>
               </tr>

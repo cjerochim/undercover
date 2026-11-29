@@ -14,9 +14,22 @@
   --accent: #3e6767;
   --wash: #e9eef0;
   --rule: #e4e9eb;
+  --alert: #a8404f;
+  --button: var(--accent);
+  --button-ink: #ffffff;
 
+  /* A chip is a tint of its color on the panel, with text in a darker shade
+     of the same color, at least 7:1 against the tint. */
+  --chip: 12%;
+  --chip-strong: 18%;
+  --mist-teal-ink: #334f51;
+  --slate-blue-ink: #414d56;
+  --soft-steel-ink: #465156;
+  --clear-blue-ink: #264d65;
+  --dust-rose-ink: #6d3942;
+
+  /* One font across the product; mono is only for the agent's steps. */
   --sans: "Instrument Sans", system-ui, sans-serif;
-  --serif: "Instrument Serif", Georgia, serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
 
   color-scheme: light;
@@ -31,6 +44,16 @@
     --accent: #93bdbd;
     --wash: #14222a;
     --rule: #18252c;
+    --alert: #d9808b;
+    --button-ink: #0b1418;
+
+    --chip: 22%;
+    --chip-strong: 30%;
+    --mist-teal-ink: #9bb8b8;
+    --slate-blue-ink: #abb6bf;
+    --soft-steel-ink: #b7c1c7;
+    --clear-blue-ink: #8eb4cb;
+    --dust-rose-ink: #dda0a9;
     color-scheme: dark;
   }
 }
@@ -93,9 +116,6 @@ h3 {
 
 .tagline {
   color: var(--quiet);
-  font-family: var(--serif);
-  font-size: 19px;
-  font-style: italic;
 }
 
 nav {
@@ -120,7 +140,7 @@ nav a[aria-current="page"] {
 }
 
 .health.down {
-  color: var(--dust-rose);
+  color: var(--alert);
 }
 
 main {
@@ -148,10 +168,9 @@ main {
   font-size: 13px;
 }
 
-.mono,
+.tabular,
 td.number {
-  font-family: var(--mono);
-  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
 }
 
 .nowrap {
@@ -180,12 +199,13 @@ td.number {
 }
 
 .tile .count {
-  font-family: var(--mono);
   font-size: 28px;
-  font-weight: 500;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
-.tile-label::before {
+.tile-label::before,
+.badge::before {
   display: inline-block;
   width: 9px;
   height: 9px;
@@ -196,7 +216,11 @@ td.number {
 }
 
 .tile[aria-pressed="true"] {
-  background: var(--status);
+  background: color-mix(
+    in srgb,
+    var(--status) var(--chip-strong),
+    var(--panel)
+  );
   color: var(--status-ink);
 }
 
@@ -204,50 +228,49 @@ td.number {
   background: var(--status-ink);
 }
 
-.status-waiting {
+.status-waiting,
+.outcome-refer {
   --status: var(--soft-steel);
-  --status-ink: var(--charcoal);
+  --status-ink: var(--soft-steel-ink);
 }
 
 .status-in_progress {
   --status: var(--clear-blue);
-  --status-ink: #ffffff;
+  --status-ink: var(--clear-blue-ink);
 }
 
 .status-waiting_for_sign_off {
   --status: var(--dust-rose);
-  --status-ink: #ffffff;
+  --status-ink: var(--dust-rose-ink);
 }
 
-.status-decided {
-  --status: var(--mist-teal);
-  --status-ink: var(--charcoal);
-}
-
+.status-decided,
 .outcome-approve {
   --status: var(--mist-teal);
-  --status-ink: var(--charcoal);
+  --status-ink: var(--mist-teal-ink);
 }
 
 .outcome-decline {
   --status: var(--slate-blue);
-  --status-ink: var(--charcoal);
-}
-
-.outcome-refer {
-  --status: var(--soft-steel);
-  --status-ink: var(--charcoal);
+  --status-ink: var(--slate-blue-ink);
 }
 
 .badge {
-  display: inline-block;
-  padding: 2px 10px;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: var(--status);
+  background: color-mix(in srgb, var(--status) var(--chip), var(--panel));
   color: var(--status-ink);
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.badge::before {
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
 }
 
 table {
@@ -292,7 +315,6 @@ tr.total td {
 
 .claim-title h1 {
   margin: 0;
-  font-size: 24px;
 }
 
 .lede {
@@ -361,14 +383,13 @@ tr.total td {
 
 .payout {
   font-size: 24px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .reasons {
   margin: 0 0 10px;
-  font-family: var(--serif);
-  font-size: 20px;
-  line-height: 1.35;
+  font-size: 16px;
+  line-height: 1.55;
 }
 
 .sign-off {
@@ -397,8 +418,8 @@ select {
 }
 
 .sign-off button {
-  background: var(--mist-teal);
-  color: var(--charcoal);
+  background: var(--button);
+  color: var(--button-ink);
   font-weight: 600;
   cursor: pointer;
 }
@@ -409,7 +430,7 @@ select {
 }
 
 .alert {
-  color: var(--dust-rose);
+  color: var(--alert);
 }
 
 .steps {
