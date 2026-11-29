@@ -8,7 +8,7 @@ export default defineConfig({
   testDir: "e2e",
   outputDir: "e2e/test-results",
   reporter: "list",
-  use: { baseURL: "http://localhost:5174" },
+  use: { baseURL: "http://localhost:5199" },
   webServer: [
     {
       command:
@@ -18,8 +18,8 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: "npx vite dashboard --port 5174 --strictPort",
-      url: "http://localhost:5174",
+      command: "npx vite dashboard --port 5199 --strictPort",
+      url: "http://localhost:5199",
       env: { BACKEND_URL: backend },
       reuseExistingServer: false,
     },

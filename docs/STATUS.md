@@ -13,7 +13,7 @@ The pilot from `docs/PLAN.md` is built: all six phases are done.
   - The queue: a tile per status that filters the table, and a row per claim.
   - The claim page: the claim in full, the policy and earlier claims, the decision and its reasons, the payment with a sign-off form for payouts over $1,000.00, and the agent's steps.
   - The agent's instructions, read only.
-- `e2e/`: Playwright tests of the queue, a claim page, the instructions and the sign-off flow. They run their own backend (port 8001) and dashboard (port 5174) on `e2e/undercover-e2e.db`, reseeded each run, so they never touch the development database.
+- `e2e/`: Playwright tests of the queue, a claim page, the instructions and the sign-off flow. They run their own backend (port 8001) and dashboard (port 5199) on `e2e/undercover-e2e.db`, reseeded each run, so they never touch the development database.
 
 ## Run it
 
