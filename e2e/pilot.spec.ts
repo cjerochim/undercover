@@ -4,16 +4,17 @@ const api = "http://127.0.0.1:8001/api/v1/claims";
 
 test("the queue shows every claim", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("Backend: up")).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Claims queue" }),
-  ).toBeVisible();
-  await expect(page.getByRole("row")).toHaveCount(26);
+  await expect(page.getByText("Backend up")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Claims" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Expand CLM/ })).toHaveCount(
+    25,
+  );
 });
 
 test("a claim page shows the claim in full", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "CLM-1001" }).click();
+  await page.getByRole("button", { name: "Expand CLM-1001" }).click();
+  await page.getByRole("link", { name: "Open CLM-1001" }).click();
   await expect(page).toHaveURL(/#\/claims\/CLM-1001$/);
   await expect(page.getByText(/My flight home from Rome/)).toBeVisible();
   await expect(
@@ -60,9 +61,11 @@ test("a payout over the limit is paid only after a handler signs off", async ({
   await expect(page.locator(".claim-title")).toContainText(
     "Waiting for sign-off",
   );
-  await expect(page.getByText("Read the claim")).toBeVisible();
-  await page.getByRole("combobox").selectOption({ label: "Dana Whitfield" });
-  await page.getByRole("button", { name: "Sign off" }).click();
+  await expect(
+    page.locator(".timeline").getByText("Read the claim"),
+  ).toBeVisible();
+  await page.getByText("Dana Whitfield").click();
+  await page.getByRole("button", { name: "Sign off $1,250.00" }).click();
   await expect(
     page.getByText(/Paid \$1,250.00, signed off by Dana Whitfield/),
   ).toBeVisible();

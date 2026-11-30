@@ -10,7 +10,7 @@ const api = "http://127.0.0.1:8001/api/v1/claims";
 // WCAG's minimum contrast for text under 18px.
 const READABLE = 4.5;
 
-const SANS = '"Instrument Sans", system-ui, sans-serif';
+const SANS = "Geist, system-ui, sans-serif";
 
 // Claims no other test touches, set to every status and outcome. Repeating
 // these requests is safe, so each test can call this.
@@ -79,41 +79,69 @@ async function unreadable(page: Page, selector: string): Promise<string[]> {
 }
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`every chip is readable in ${colorScheme} mode`, async ({
+  test(`every pill and pressed control is readable in ${colorScheme} mode`, async ({
     page,
     request,
   }) => {
     await setUp(request);
-    await page.emulateMedia({ colorScheme });
+    // Colors are read straight after a click, so no transition is mid-way.
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     const failures: string[] = [];
 
     await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-theme",
+      colorScheme,
+    );
     for (const status of ["in_progress", "waiting_for_sign_off", "decided"]) {
       await expect(
-        page.locator(`.badge.status-${status}`).first(),
+        page.locator(`.claim-rows .pill.status-${status}`).first(),
       ).toBeVisible();
     }
-    failures.push(...(await unreadable(page, ".badge")));
-    for (const tile of await page.locator(".tile").all()) {
-      await tile.click();
-      failures.push(...(await unreadable(page, '.tile[aria-pressed="true"]')));
+    failures.push(...(await unreadable(page, ".pill")));
+    for (const stage of await page.locator(".stage:enabled").all()) {
+      await stage.click();
+      failures.push(...(await unreadable(page, '.stage[aria-pressed="true"]')));
+      failures.push(
+        ...(await unreadable(page, '.segments [aria-pressed="true"]')),
+      );
     }
 
     for (const claimId of ["CLM-1005", "CLM-1012", "CLM-1016"]) {
       await page.goto(`/#/claims/${claimId}`);
-      await expect(page.locator(".decision .badge")).toBeVisible();
-      failures.push(...(await unreadable(page, ".badge")));
+      await expect(page.locator(".claim-title .pill")).toBeVisible();
+      failures.push(...(await unreadable(page, ".pill")));
     }
 
     await page.goto("/#/claims/CLM-1004");
-    await page.getByRole("combobox").selectOption({ label: "Dana Whitfield" });
-    failures.push(...(await unreadable(page, ".sign-off button")));
+    await page.getByText("Dana Whitfield").click();
+    failures.push(...(await unreadable(page, ".sign-off .primary")));
 
     expect(failures).toEqual([]);
   });
 }
 
-test("one font across the product, and mono only for the agent's steps", async ({
+test("the theme toggle overrides the system setting, and is remembered", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("body")).toHaveCSS(
+    "background-color",
+    "rgb(14, 14, 15)",
+  );
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(
+    page.getByRole("button", { name: "Switch to light mode" }),
+  ).toBeVisible();
+});
+
+test("one font across the product, and mono only for identifiers and the trace", async ({
   page,
   request,
 }) => {
@@ -126,30 +154,36 @@ test("one font across the product, and mono only for the agent's steps", async (
       content: '{"claim_id": "CLM-1005"}',
     },
   });
-  const outsideSteps = () =>
+  const outsideMono = () =>
     page
       .locator("body *")
       .evaluateAll((elements) => [
         ...new Set(
           elements
-            .filter((element) => !element.closest(".steps"))
+            .filter((element) => !element.closest(".mono, .copy-id"))
             .map((element) => getComputedStyle(element).fontFamily),
         ),
       ]);
 
   await page.goto("/");
-  await expect(page.getByRole("row")).toHaveCount(26);
-  expect(await outsideSteps()).toEqual([SANS]);
+  await expect(page.getByRole("button", { name: /^Expand CLM/ })).toHaveCount(
+    25,
+  );
+  expect(await outsideMono()).toEqual([SANS]);
 
   await page.goto("/#/instructions");
   await expect(page.getByText(/You are the UnderCover Agent/)).toBeVisible();
-  expect(await outsideSteps()).toEqual([SANS]);
+  expect(await outsideMono()).toEqual([SANS]);
 
   await page.goto("/#/claims/CLM-1005");
-  await expect(page.locator(".steps code").first()).toHaveCSS(
+  await expect(page.locator(".claim-title .copy-id")).toHaveCSS(
     "font-family",
-    /JetBrains Mono/,
+    /Geist Mono/,
   );
-  await expect(page.locator(".decision .badge")).toBeVisible();
-  expect(await outsideSteps()).toEqual([SANS]);
+  await page.getByRole("button", { name: "Open full trace" }).click();
+  await expect(page.locator(".trace-body pre").first()).toHaveCSS(
+    "font-family",
+    /Geist Mono/,
+  );
+  expect(await outsideMono()).toEqual([SANS]);
 });

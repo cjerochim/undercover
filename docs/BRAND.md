@@ -1,38 +1,53 @@
 # Brand
 
+The dashboard follows design A, "Quiet Ledger": warm neutrals, one solid ink, rounded cards with no outline, and a single blue that marks what needs a handler.
+
 ## Fonts
 
 From Google Fonts:
 
-- **Everything**: Instrument Sans, one font across the product, with tabular figures for amounts, counts and identifiers
-- **The agent's steps (its tool calls and results)**: JetBrains Mono
+- **Everything**: Geist, one font across the product, with tabular figures for amounts and counts
+- **Identifiers and the agent's trace** (claim and policy ids, tool names, arguments and responses): Geist Mono
 
 ## Colors
 
-- **Primary**: Mist Teal `#5B8A8A`, Charcoal text
-- **Secondary**: Slate Blue `#7A8B99`, Charcoal text
-- **Tertiary**: Soft Steel `#9AA8B0`, Charcoal text
-- **Information**: Clear Blue `#3D7EA6`, white text
-- **Highlight or alert**: Dust Rose `#C45C6A`, white text
-- **Ink on light backgrounds**: Charcoal `#1A2B33`
-- **Ink on dark backgrounds**: Sea Mist `#C5D0D4`
+| Role | Light | Dark |
+|---|---|---|
+| Page | `#FBFBF9` | `#0E0E0F` |
+| Card | `#F1F1EE` | `#18181A` |
+| Inset (lists, chips, an open row) | `#FFFFFF` | `#232326` |
+| Ink | `#1F1F1D` | `#F2F2EF` |
+| Muted text | `#62625B` | `#9C9C97` |
+| Lines | `#E2E2DD` | `#2E2E32` |
+| Solid (buttons, bars, the inverse card) | `#3A3A37`, white text | `#D9D9D4`, `#141414` text |
+| Needs a handler | `#3B5BDB` on `#E7ECFD`, text `#1E3A9E` | `#8EA6FF` on `#1F2A4D`, text `#B9C8FF` |
+| Approve | `#1D7A4C` | `#6FD39C` |
+| Decline | `#B3261E` | `#FF8F87` |
+| Refer | `#8A5A00` | `#E7B84B` |
+| Backend up | `#1F8A55` | `#5BC48A` |
 
-Use Mist Teal, Slate Blue and Soft Steel when three things sit side by side, such as a claim's states or chart series. Add Clear Blue fourth and Dust Rose fifth. Prefer Mist Teal for most accents; keep secondary and tertiary quiet so the UI stays cool and minimal.
+The UI is mostly ink on neutrals. Blue is only for what waits on a handler: the sign-off pill, its squares and its stage bar. Outcome colors are for the outcome's word, never for fills.
 
-Chips, such as a claim's status, are a light tint of their color on the panel, with a dot of the full color and text in a darker shade of it (a lighter shade in dark mode). Text on a chip, a button or a panel has at least 4.5:1 contrast.
+Pills, such as a claim's status, sit on the inset color with a dot and muted text; the sign-off pill uses the blue tint with darker blue text (lighter in dark mode). Text on a pill, a button or a card has at least 4.5:1 contrast in both modes.
 
-## Surfaces
+## Surfaces and shape
 
-- **Light mode**: page background `#F4F6F7`, white panels and cards
-- **Dark mode**: page background `#0B1418`, black panels and cards
+- Cards are rounded (28px for the queue's cards, 24px on the claim page, 16px inside them) with no outline.
+- Light and dark follow the system until a handler picks one with the header's toggle, which the browser remembers.
+- Changing theme is a 400ms color crossfade with no change in layout.
 
-Panels are rounded with no outline. Darken Mist Teal and Slate Blue for headings and body text on light backgrounds, and lighten them on dark ones, when contrast needs it.
+## Motion
+
+- Rows, evidence panels and trace steps open in place by height, with the chevron turning on the same curve.
+- Bars grow to their share after a row opens.
+- Status pills sit in a fixed column, so a label change never moves the row.
+- With reduced motion on, nothing animates.
 
 ## Avoid
 
-- Borders on one edge of a panel, and thin lines across the top of the page
-- Heavy use of gradient fills
-- Warm accents (yellow, orange, coral) and high-chroma mint or raspberry
+- Borders on one edge of a card, and thin lines across the top of the page
+- Gradient fills and heavy shadows (the trace drawer is the one raised surface)
+- Accent colors beyond the blue and the outcome words
 
 ## Tone
 

@@ -41,3 +41,23 @@ export function summary(
     payout: status === "decided" ? 420 : null,
   };
 }
+
+/** Stands in for IntersectionObserver: call the result to report an entry. */
+export function stubObserver(): (entry: object) => void {
+  let report: (entry: object) => void = vi.fn();
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: (entries: object[]) => void) {
+        report = (entry) => {
+          callback([entry]);
+        };
+      }
+      observe = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
+  return (entry) => {
+    report(entry);
+  };
+}

@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Claim, Decision, Step } from "./api";
 import { ClaimPage } from "./ClaimPage";
@@ -121,7 +127,7 @@ function routes(
 it("shows a waiting claim in full, with no decision", async () => {
   stubApi(routes(waiting));
   render(<ClaimPage claimId="CLM-1003" />);
-  expect(await screen.findByText("Waiting")).toBeDefined();
+  expect(await screen.findAllByText("Waiting")).toHaveLength(2);
   expect(await screen.findByText("UnderCover Premium")).toBeDefined();
   expect(screen.getAllByText("Aiko Tanaka")).toHaveLength(2);
   expect(screen.getByText(waiting.story)).toBeDefined();
@@ -137,18 +143,73 @@ it("shows a waiting claim in full, with no decision", async () => {
 it("shows the agent's steps while it works", async () => {
   stubApi(routes({ ...waiting, status: "in_progress" }, steps));
   render(<ClaimPage claimId="CLM-1003" />);
-  expect(await screen.findByText("In progress")).toBeDefined();
-  expect(await screen.findByText("Read the claim")).toBeDefined();
+  expect(await screen.findAllByText("In progress")).toHaveLength(2);
+  expect(await screen.findAllByText("Read the claim")).toHaveLength(2);
+  expect(screen.getByText(/^2 tool calls/)).toBeDefined();
   expect(screen.getByText('{"claim_id": "CLM-1003"}')).toBeDefined();
-  expect(screen.getByText("The answer to get_claim")).toBeDefined();
   expect(
-    screen.getAllByText(
+    screen.getByText('{"claim_id": "CLM-1003", "story": "I slipped"}'),
+  ).toBeDefined();
+  expect(screen.getAllByText("Refused: Paid the claim")).toHaveLength(2);
+  expect(
+    screen.getByText(
       "Refused: A payout over $1,000.00 waits for a handler's sign-off",
     ),
-  ).toHaveLength(2);
+  ).toBeDefined();
   expect(
     screen.getByText("Approved $1,250.00, waiting for sign-off."),
   ).toBeDefined();
+});
+
+it("opens the full trace at a step, and closes it with Escape", async () => {
+  stubApi(routes({ ...waiting, status: "in_progress" }, steps));
+  render(<ClaimPage claimId="CLM-1003" />);
+  const drawer = await screen.findByRole("dialog", { hidden: true });
+  expect(drawer.hasAttribute("inert")).toBe(true);
+  fireEvent.click(screen.getAllByRole("button", { name: /Read the claim/ })[0]);
+  expect(drawer.hasAttribute("inert")).toBe(false);
+  expect(
+    within(drawer)
+      .getByRole("button", { name: /^Read the claim/ })
+      .getAttribute("aria-expanded"),
+  ).toBe("true");
+  expect(document.activeElement?.getAttribute("aria-label")).toBe(
+    "Close the trace",
+  );
+  const writeText = vi.fn(() => Promise.resolve());
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  fireEvent.click(
+    within(drawer).getByRole("button", {
+      name: "Copy the response from get_claim",
+    }),
+  );
+  expect(writeText).toHaveBeenCalledWith(
+    '{"claim_id": "CLM-1003", "story": "I slipped"}',
+  );
+  fireEvent.click(
+    within(drawer).getByRole("button", { name: "Copy the full trace" }),
+  );
+  expect(writeText).toHaveBeenLastCalledWith(
+    expect.stringContaining('"answer": "Refused: A payout over'),
+  );
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(drawer.hasAttribute("inert")).toBe(true);
+});
+
+it("opens one piece of evidence at a time", async () => {
+  stubApi(routes(waiting));
+  render(<ClaimPage claimId="CLM-1003" />);
+  const story = await screen.findByRole("button", {
+    name: /The customer's story/,
+  });
+  expect(story.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: /Line items/ }));
+  expect(story.getAttribute("aria-expanded")).toBe("false");
+  expect(
+    screen
+      .getByRole("button", { name: /Line items/ })
+      .getAttribute("aria-expanded"),
+  ).toBe("true");
 });
 
 it("signs off a payout over the limit", async () => {
@@ -156,13 +217,14 @@ it("signs off a payout over the limit", async () => {
   const answers = routes({ ...pending, decision: approval }, steps);
   const posted = stubApi(answers);
   render(<ClaimPage claimId="CLM-1003" />);
-  expect(await screen.findByText("Waiting for sign-off")).toBeDefined();
+  expect(await screen.findAllByText("Waiting for sign-off")).toHaveLength(2);
   expect(screen.getByText(approval.reasons)).toBeDefined();
   expect(screen.getByText(/Section 7, Emergency Medical/)).toBeDefined();
+  expect(screen.getByText("Paying 33% of the claim")).toBeDefined();
   expect(
-    screen.getByText("The payout of $1,250.00 waits for a handler's sign-off."),
+    screen.getByText("Over $1,000.00 needs a handler's sign-off"),
   ).toBeDefined();
-  const button = screen.getByRole("button", { name: "Sign off" });
+  const button = screen.getByRole("button", { name: "Sign off $1,250.00" });
   expect(button.hasAttribute("disabled")).toBe(true);
 
   const decided = {
@@ -177,14 +239,13 @@ it("signs off a payout over the limit", async () => {
   };
   answers["POST /claims/CLM-1003/sign-off"] = decided;
   answers["GET /claims/CLM-1003"] = decided;
-  fireEvent.change(await screen.findByRole("combobox"), {
-    target: { value: "HND-01" },
-  });
+  fireEvent.click(screen.getByRole("radio", { name: /Dana Whitfield/ }));
+  expect(button.hasAttribute("disabled")).toBe(false);
   fireEvent.click(button);
   expect(
     await screen.findByText(/Paid \$1,250.00, signed off by Dana Whitfield/),
   ).toBeDefined();
-  expect(screen.getByText("Decided")).toBeDefined();
+  expect(screen.getAllByText("Decided")).toHaveLength(2);
   expect(posted).toEqual([
     { path: "/claims/CLM-1003/sign-off", body: { handler_id: "HND-01" } },
   ]);
@@ -200,10 +261,8 @@ it("says why a sign-off was refused", async () => {
       }),
   });
   render(<ClaimPage claimId="CLM-1003" />);
-  fireEvent.change(await screen.findByRole("combobox"), {
-    target: { value: "HND-01" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Sign off" }));
+  fireEvent.click(await screen.findByRole("radio", { name: /Dana Whitfield/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Sign off/ }));
   expect(await screen.findByText("CLM-1003 is already paid")).toBeDefined();
 });
 
