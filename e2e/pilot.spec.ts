@@ -27,7 +27,7 @@ test("a claim page shows the claim in full", async ({ page }) => {
 test("the agent's instructions are read only", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Agent instructions" }).click();
-  await expect(page.getByText(/You are the UnderCover Agent/)).toBeVisible();
+  await expect(page.getByText(/# Working a claim/)).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
 });
 

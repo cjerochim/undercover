@@ -323,11 +323,14 @@ svg {
   height: 6px;
 }
 
-.pill.status-in_progress {
+.pill.status-in_progress,
+.pill.todo-in_progress {
   color: var(--ink);
 }
 
-.pill.status-waiting_for_sign_off {
+.pill.status-waiting_for_sign_off,
+.pill.status-needs_handler,
+.pill.todo-left_for_handler {
   background: var(--attn-bg);
   color: var(--attn-ink);
 }
@@ -686,6 +689,54 @@ svg {
 }
 
 .queue-card,
+.run {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.run p {
+  margin: 0;
+}
+
+.todos {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 20px;
+  list-style: none;
+}
+
+.todos li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 14px;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.todos li + li {
+  border-top: 1px solid var(--line);
+}
+
+.todos .pill {
+  justify-self: end;
+}
+
+.todos li.todo-done .todo-text {
+  color: var(--muted);
+}
+
+.todos .mono {
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+
 .decisions {
   display: flex;
   flex-direction: column;
@@ -739,6 +790,11 @@ svg {
   opacity: 1;
 }
 
+.cell.status-needs_handler {
+  background: var(--attn);
+  opacity: 1;
+}
+
 .cell.dim {
   opacity: 0.18;
   transform: scale(0.72);
@@ -750,7 +806,7 @@ svg {
 
 .stages {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   margin-top: auto;
 }
@@ -783,7 +839,8 @@ svg {
   background: var(--solid);
 }
 
-.stage.status-waiting_for_sign_off .stage-bar {
+.stage.status-waiting_for_sign_off .stage-bar,
+.stage.status-needs_handler .stage-bar {
   background: var(--attn);
 }
 

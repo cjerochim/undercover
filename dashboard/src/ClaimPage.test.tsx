@@ -296,3 +296,106 @@ it("shows a declined claim, with no payment", async () => {
   expect(await screen.findByText("Decline")).toBeDefined();
   expect(screen.getByText("No payment: the claim was declined.")).toBeDefined();
 });
+
+function step(
+  step_id: number,
+  kind: Step["kind"],
+  name: string,
+  content: string,
+): Step {
+  return {
+    step_id,
+    thread_id: "t-2",
+    kind,
+    name,
+    content,
+    recorded_at: "2026-11-28T02:00:00+00:00",
+  };
+}
+
+const reading: Step[] = [
+  step(
+    1,
+    "tool_call",
+    "read_section",
+    '{"document": "policy_wording", "number": 7}',
+  ),
+  step(
+    2,
+    "tool_result",
+    "read_section",
+    "## 7. Emergency Medical\n\nWe pay...",
+  ),
+  step(
+    3,
+    "tool_call",
+    "read_section",
+    '{"document": "claims_manual", "number": 13}',
+  ),
+  step(4, "tool_result", "read_section", "Refused: Section 13 not found"),
+  step(
+    5,
+    "tool_call",
+    "read_section",
+    '{"document": "claims_manual", "number": 9}',
+  ),
+  step(6, "tool_result", "read_section", "## 9. Repeat claims\n\nBefore..."),
+  step(
+    7,
+    "tool_call",
+    "read_section",
+    '{"document": "policy_wording", "number": 7}',
+  ),
+  step(
+    8,
+    "tool_result",
+    "read_section",
+    "## 7. Emergency Medical\n\nWe pay...",
+  ),
+];
+
+it("lists the sections the agent read, once each", async () => {
+  stubApi(routes({ ...waiting, status: "in_progress" }, reading));
+  render(<ClaimPage claimId="CLM-1003" />);
+  const card = await screen.findByRole("region", {
+    name: "What the agent read",
+  });
+  expect(await within(card).findByText("2 sections")).toBeDefined();
+  expect(
+    within(card)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent),
+  ).toEqual([
+    "7. Emergency MedicalPolicy wording",
+    "9. Repeat claimsClaims manual",
+  ]);
+  // Read twice, in the timeline and in the drawer.
+  expect(screen.getAllByText("Read Policy wording, section 7")).toHaveLength(4);
+});
+
+it("says when the agent has read nothing yet", async () => {
+  stubApi(routes(waiting));
+  render(<ClaimPage claimId="CLM-1003" />);
+  const card = await screen.findByRole("region", {
+    name: "What the agent read",
+  });
+  expect(within(card).getByText("Nothing yet.")).toBeDefined();
+});
+
+it("shows a claim that failed and was left for a handler", async () => {
+  stubApi(
+    routes({ ...waiting, status: "needs_handler" }, [
+      step(1, "tool_call", "get_claim", '{"claim_id": "CLM-1003"}'),
+      step(2, "tool_result", "get_claim", "{}"),
+      step(3, "error", "", "TimeoutError: The model took too long"),
+    ]),
+  );
+  render(<ClaimPage claimId="CLM-1003" />);
+  expect(await screen.findAllByText("Needs a handler")).toHaveLength(2);
+  expect(await screen.findByText("The claim failed")).toBeDefined();
+  expect(screen.getByText(/1 tool call ·/)).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: /The claim failed/ }));
+  expect(
+    screen.getByText("TimeoutError: The model took too long"),
+  ).toBeDefined();
+});

@@ -107,6 +107,12 @@ def test_a_new_run_clears_up_after_one_that_never_finished():
     assert status("CLM-1001") == "waiting"
 
 
+def test_a_new_run_leaves_claims_alone_when_no_run_was_left_open():
+    client.post("/claims/CLM-1001/start")
+    client.post("/runs", json={"cap": 5})
+    assert status("CLM-1001") == "in_progress"
+
+
 def test_seed_resets_failures_and_runs():
     fail("CLM-1001")
     client.post("/runs", json={"cap": 5})

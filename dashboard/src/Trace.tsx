@@ -6,14 +6,15 @@ import {
   type ReactNode,
 } from "react";
 import type { Step } from "./api";
-import { time } from "./format";
+import { section, time } from "./format";
 import { Collapse, CopyButton, Icon } from "./ui";
 
 const TOOLS: Record<string, string> = {
   get_claim: "Read the claim",
   get_policy: "Read the policy",
   get_claim_history: "Read the claim history",
-  get_policy_wording: "Read the policy wording",
+  list_sections: "Listed the sections",
+  read_section: "Read a section",
   record_decision: "Recorded a decision",
   pay_claim: "Paid the claim",
 };
@@ -21,7 +22,7 @@ const TOOLS: Record<string, string> = {
 /** A tool call with the answer it got, or one of the agent's replies. */
 interface Entry {
   id: number;
-  kind: "tool" | "reply";
+  kind: "tool" | "reply" | "error";
   name: string;
   call?: string;
   answer?: string;
@@ -29,8 +30,17 @@ interface Entry {
   at: string;
 }
 
+const KINDS: Record<Step["kind"], Entry["kind"]> = {
+  tool_call: "tool",
+  tool_result: "tool",
+  reply: "reply",
+  error: "error",
+};
+
 function refused(entry: Entry): boolean {
-  return entry.answer?.startsWith("Refused") ?? false;
+  return (
+    entry.kind === "error" || (entry.answer?.startsWith("Refused") ?? false)
+  );
 }
 
 /** Pairs each tool result with the call before it that has the same name. */
@@ -47,11 +57,14 @@ function entries(steps: Step[]): Entry[] {
     }
     list.push({
       id: step.step_id,
-      kind: step.kind === "reply" ? "reply" : "tool",
+      kind: KINDS[step.kind],
       name: step.name,
       call: step.kind === "tool_call" ? step.content : undefined,
       answer: step.kind === "tool_result" ? step.content : undefined,
-      said: step.kind === "reply" ? step.content : undefined,
+      said:
+        step.kind === "reply" || step.kind === "error"
+          ? step.content
+          : undefined,
       at: step.recorded_at,
     });
   }
@@ -66,8 +79,12 @@ function bolded(text: string): ReactNode[] {
 }
 
 function title(entry: Entry): string {
-  if (refused(entry)) return `Refused: ${TOOLS[entry.name] ?? entry.name}`;
-  return TOOLS[entry.name] ?? entry.name;
+  if (entry.kind === "error") return "The claim failed";
+  const name =
+    entry.name === "read_section" && entry.call
+      ? `Read ${section(entry.call)}`
+      : (TOOLS[entry.name] ?? entry.name);
+  return refused(entry) ? `Refused: ${name}` : name;
 }
 
 function seconds(from: string, to: string): string {
@@ -189,10 +206,15 @@ function Drawer({
         </div>
         <ol className="trace-steps">
           {list.map((entry) =>
-            entry.kind === "reply" ? (
+            entry.kind === "reply" || entry.kind === "error" ? (
               <li key={entry.id} className="reply card">
-                <span className="small muted">
-                  The agent · {time(entry.at)}
+                <span
+                  className={
+                    entry.kind === "error" ? "small alert" : "small muted"
+                  }
+                >
+                  {entry.kind === "error" ? "The claim failed" : "The agent"} ·{" "}
+                  {time(entry.at)}
                 </span>
                 <p>{bolded(entry.said ?? "")}</p>
               </li>
@@ -220,7 +242,8 @@ export function Trace({
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<number | null>(null);
   const list = entries(steps);
-  const tools = list.filter((e) => e.kind === "tool");
+  const tools = list.filter((e) => e.kind !== "reply");
+  const calls = tools.filter((e) => e.kind === "tool").length;
   const close = useCallback(() => {
     setOpen(false);
   }, []);
@@ -232,7 +255,7 @@ export function Trace({
           <h2 className="card-title">Agent trace</h2>
           {steps.length > 0 && (
             <span className="small muted tabular">
-              {tools.length} tool call{tools.length === 1 ? "" : "s"} ·{" "}
+              {calls} tool call{calls === 1 ? "" : "s"} ·{" "}
               {seconds(
                 steps[0].recorded_at,
                 steps[steps.length - 1].recorded_at,

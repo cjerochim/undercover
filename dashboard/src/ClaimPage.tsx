@@ -16,6 +16,7 @@ import {
   label,
   money,
   paying,
+  documentName,
   time,
 } from "./format";
 import { Trace } from "./Trace";
@@ -388,6 +389,57 @@ function ThePolicy({
   );
 }
 
+/** The sections the agent read, from its read_section calls and their answers. */
+function sectionsRead(
+  steps: Step[],
+): { key: string; source: string; heading: string }[] {
+  const calls = steps.filter(
+    (s) => s.kind === "tool_call" && s.name === "read_section",
+  );
+  const answers = steps.filter(
+    (s) => s.kind === "tool_result" && s.name === "read_section",
+  );
+  const read = calls.flatMap((call, i) => {
+    const heading = /^## (.+)$/m.exec(answers.at(i)?.content ?? "");
+    return heading
+      ? [
+          {
+            key: call.content,
+            source: documentName(call.content),
+            heading: heading[1],
+          },
+        ]
+      : [];
+  });
+  return read.filter((r, i) => read.findIndex((o) => o.key === r.key) === i);
+}
+
+function TheReading({ steps }: Readonly<{ steps: Step[] }>) {
+  const read = sectionsRead(steps);
+  return (
+    <section className="card policy" aria-label="What the agent read">
+      <div className="spread">
+        <h2 className="card-label">What the agent read</h2>
+        <span className="small muted tabular">
+          {read.length} section{read.length === 1 ? "" : "s"}
+        </span>
+      </div>
+      {read.length === 0 ? (
+        <p className="muted">Nothing yet.</p>
+      ) : (
+        <ul className="history">
+          {read.map((r) => (
+            <li key={r.key} className="line-box">
+              <span>{r.heading}</span>
+              <span className="small muted">{r.source}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
   const { data: claim, refresh } = usePolling<Claim>(`/claims/${claimId}`);
   const { data: steps } = usePolling<Step[]>(`/claims/${claimId}/steps`);
@@ -432,6 +484,7 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
             onSigned={refresh}
           />
           <ThePolicy policy={policy} history={history} />
+          <TheReading steps={steps ?? []} />
         </aside>
       </div>
     </div>

@@ -32,6 +32,10 @@ async function setUp(request: APIRequestContext) {
   await request.post(`${api}/CLM-1005/payment`, { data: { amount: 243 } });
   await decide("CLM-1012", "decline", 0);
   await decide("CLM-1016", "refer", 0);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await request.post(`${api}/CLM-1020/start`);
+    await request.post(`${api}/CLM-1020/release`);
+  }
 }
 
 function channels(color: string): number[] {
@@ -93,7 +97,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       "data-theme",
       colorScheme,
     );
-    for (const status of ["in_progress", "waiting_for_sign_off", "decided"]) {
+    for (const status of [
+      "in_progress",
+      "waiting_for_sign_off",
+      "needs_handler",
+      "decided",
+    ]) {
       await expect(
         page.locator(`.claim-rows .pill.status-${status}`).first(),
       ).toBeVisible();
@@ -172,7 +181,7 @@ test("one font across the product, and mono only for identifiers and the trace",
   expect(await outsideMono()).toEqual([SANS]);
 
   await page.goto("/#/instructions");
-  await expect(page.getByText(/You are the UnderCover Agent/)).toBeVisible();
+  await expect(page.getByText(/# Working a claim/)).toBeVisible();
   expect(await outsideMono()).toEqual([SANS]);
 
   await page.goto("/#/claims/CLM-1005");

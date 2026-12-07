@@ -1,10 +1,29 @@
-import type { Outcome, Status } from "./api";
+import type { Outcome, Run, Status, TodoStatus } from "./api";
 
 export const STATUSES: Record<Status, string> = {
   waiting: "Waiting",
   in_progress: "In progress",
   waiting_for_sign_off: "Waiting for sign-off",
   decided: "Decided",
+  needs_handler: "Needs a handler",
+};
+
+export const TODO_STATUSES: Record<TodoStatus, string> = {
+  pending: "To do",
+  in_progress: "In progress",
+  done: "Done",
+  left_for_handler: "Left for a handler",
+};
+
+export const RUN_STATUSES: Record<Run["status"], string> = {
+  running: "Running",
+  finished: "Finished",
+  stopped: "Stopped",
+};
+
+export const DOCUMENTS: Record<string, string> = {
+  policy_wording: "Policy wording",
+  claims_manual: "Claims manual",
 };
 
 export const OUTCOMES: Record<Outcome, string> = {
@@ -62,4 +81,21 @@ export function paying(
   if (outcome === null || payout === null) return "No decision yet";
   if (payout >= claimed) return "Paying the claim in full";
   return `Paying ${String(Math.round((payout / claimed) * 100))}% of the claim`;
+}
+
+interface SectionCall {
+  document: string;
+  number: number;
+}
+
+/** The document a read_section call asked for, such as "Claims manual". */
+export function documentName(call: string): string {
+  const asked = (JSON.parse(call) as SectionCall).document;
+  return DOCUMENTS[asked] ?? asked;
+}
+
+/** The section a read_section call asked for, such as "Claims manual, section 10". */
+export function section(call: string): string {
+  const { number } = JSON.parse(call) as SectionCall;
+  return `${documentName(call)}, section ${String(number)}`;
 }

@@ -568,13 +568,14 @@ def sign_off(claim_id: str, signer: SignOff, connection: Db) -> ClaimState:
 @api.post("/runs", operation_id="start_run")
 def start_run(new: NewRun, connection: Db) -> Run:
     """Start a run of the queue, clearing up after any run that never finished."""
-    connection.execute(
+    stopped = connection.execute(
         "UPDATE runs SET status = 'stopped', finished_at = ? WHERE status = 'running'",
         (now(),),
     )
-    connection.execute(
-        "UPDATE claims SET status = 'waiting' WHERE status = 'in_progress'"
-    )
+    if stopped.rowcount:
+        connection.execute(
+            "UPDATE claims SET status = 'waiting' WHERE status = 'in_progress'"
+        )
     cursor = connection.execute(
         "INSERT INTO runs (cap, status, summary, todos, started_at)"
         " VALUES (?, 'running', '', '[]', ?)",

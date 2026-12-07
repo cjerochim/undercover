@@ -31,7 +31,10 @@ afterEach(() => {
 const routes = {
   "GET /health": { status: "ok" },
   "GET /claims": [summary("CLM-1001", "waiting")],
-  "GET /agent/instructions": { text: "The agent's instructions" },
+  "GET /agent/instructions": {
+    queue: "The queue instructions",
+    claim: "The claim instructions",
+  },
 };
 
 it("shows the queue and that the backend is up", async () => {
@@ -51,7 +54,7 @@ it("follows the hash to each page", async () => {
   stubApi(routes);
   window.history.replaceState(null, "", "#/instructions");
   render(<App />);
-  expect(await screen.findByText("The agent's instructions")).toBeDefined();
+  expect(await screen.findByText("The claim instructions")).toBeDefined();
   expect(
     screen
       .getByRole("link", { name: "Agent instructions" })

@@ -8,12 +8,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("shows the agent's instructions, read only", async () => {
+it("shows both sets of instructions, read only", async () => {
   stubApi({
-    "GET /agent/instructions": { text: "# The UnderCover Agent\n\nDecide." },
+    "GET /agent/instructions": {
+      queue: "# Running the queue\n\nPlan.",
+      claim: "# Working a claim\n\nDecide.",
+    },
   });
   render(<Instructions />);
-  expect(await screen.findByText(/# The UnderCover Agent/)).toBeDefined();
+  expect(await screen.findByText(/# Running the queue/)).toBeDefined();
+  expect(screen.getByText(/# Working a claim/)).toBeDefined();
+  expect(
+    screen.getByRole("heading", { name: "Running the queue" }),
+  ).toBeDefined();
+  expect(
+    screen.getByRole("heading", { name: "Working a claim" }),
+  ).toBeDefined();
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
 });

@@ -13,7 +13,7 @@ Five phases, each building on the last: the backend, the claim agent, the queue 
 - **Failure is handled in one place, `work_claim`.** If the claim agent raises an error (a timeout, a provider error that survived the retries, too many model calls), or ends without recording a decision, `work_claim` records an `error` step on the claim and calls the backend's new `release_claim`. The backend counts the claim's failures. After the first failure the claim goes back to `waiting`, and the queue agent picks it up again (the missed-claim check also makes sure of that). After the second it moves to a new status, `needs_handler`. The run carries on either way. A claim that failed after it was decided is left as it is, because the backend only releases claims that are in progress.
 - **No claim is decided or paid twice.** This needs no new code. The pilot's backend already makes decisions and payments idempotent by claim id, and `start_claim` refuses decided claims. A retry starts from `waiting`, with no decision on file.
 - **A new status for "left for a handler".** Recording a `refer` decision for a failure would mix up the agent's judgment with a crash, and would skew the evaluations later on. `needs_handler`, labeled "Needs a handler", says what happened. It uses the brand's blue, which is for what waits on a handler. What a handler does with such a claim isn't part of this brief.
-- **Stuck claims from a killed run are cleared at the next start.** `start_run` marks any earlier run that never finished as `stopped` and puts its in-progress claims back to `waiting`. This covers a Ctrl-C, which `work_claim` can't catch. Only one run happens at a time, so this is safe.
+- **Stuck claims from a killed run are cleared at the next start.** `start_run` marks any earlier run that never finished as `stopped` and, only when it stopped one, puts the in-progress claims back to `waiting`. This covers a Ctrl-C, which `work_claim` can't catch. Only one run happens at a time, so this is safe.
 - **Documents by section.** The backend splits the policy wording and the manual on their `##` headings (12 and 14 numbered sections). The claim agent gets `list_sections(document)`, which returns the section titles, and `read_section(document, number)`, which returns one section. `get_policy_wording` and its route go. Each `read_section` call is a step on the claim, so the claim page's "What the agent read" list comes from the steps and needs no new storage.
 - **Retries and limits through middleware.** Both agents get `ModelRetryMiddleware` for timeouts and provider errors, and the model gets a 120-second timeout. The claim agent gets `ModelCallLimitMiddleware(run_limit=30, exit_behavior="error")`, so a model that loops fails the claim (and the claim is retried) instead of running up a bill.
 - **The model.** `deepseek/deepseek-v4.1-flash` with low reasoning effort by default. `MODEL_NAME` still overrides it, for both agents.
@@ -150,12 +150,12 @@ The team can watch the run, see what the agent read and read both sets of instru
 
 Success criteria:
 
-- [ ] Vitest: the run card with no run, running with to-dos in each status, and finished with its summary; the `needs_handler` pill and filter; the claim page's panel with and without sections read; an error step in the trace; the instructions page's two parts
-- [ ] `npm run e2e` passes, including `e2e/harness.spec.ts`
-- [ ] In the browser with the Playwright MCP server, after `uv run -m backend.seed`, `npm run dev` and a run driven by curl: the card shows the to-do list, and the list changes on the next poll after another `record_todos`, with no reload
-- [ ] A claim released twice by curl shows "Needs a handler" in blue on the queue and on its page
-- [ ] Light and dark mode both match `docs/BRAND.md`, and the console has no errors
-- [ ] `npm run check:ts` passes with coverage of at least 80%
+- [x] Vitest: the run card with no run, running with to-dos in each status, and finished with its summary; the `needs_handler` pill and filter; the claim page's panel with and without sections read; an error step in the trace; the instructions page's two parts
+- [x] `npm run e2e` passes, including `e2e/harness.spec.ts`
+- [x] In the browser (Playwright driven by a script, as no Playwright MCP server was connected), after `uv run -m backend.seed`, `npm run dev` and a run driven by curl: the card shows the to-do list, and the list changes on the next poll after another `record_todos`, with no reload
+- [x] A claim released twice by curl shows "Needs a handler" in blue on the queue and on its page
+- [x] Light and dark mode both match `docs/BRAND.md`, and the console has no errors
+- [x] `npm run check:ts` passes with coverage of at least 80%
 
 ## Phase 5: A live run and the hand-over
 

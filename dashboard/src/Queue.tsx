@@ -10,18 +10,21 @@ import {
   money,
   paying,
 } from "./format";
+import { RunCard } from "./Run";
 import { Collapse, CopyId, Icon, Split, StatusPill } from "./ui";
 
 const ORDER: Status[] = [
   "waiting",
   "in_progress",
   "waiting_for_sign_off",
+  "needs_handler",
   "decided",
 ];
 
 const SHORT: Record<Status, string> = {
   ...STATUSES,
   waiting_for_sign_off: "Sign-off",
+  needs_handler: "Needs handler",
 };
 
 type Filter = Status | "all";
@@ -112,7 +115,8 @@ function Cell({
 }
 
 function QueueCard({ claims, filter, setFilter }: Readonly<FilterProps>) {
-  const needYou = count(claims, "waiting_for_sign_off");
+  const needYou =
+    count(claims, "waiting_for_sign_off") + count(claims, "needs_handler");
   const counts = ORDER.map(
     (s) => `${String(count(claims, s))} ${STATUSES[s].toLowerCase()}`,
   );
@@ -458,6 +462,7 @@ export function Queue() {
         <QueueCard claims={claims} filter={filter} setFilter={setFilter} />
         <Decisions claims={claims} />
       </div>
+      <RunCard />
       <ClaimsList claims={claims} filter={filter} setFilter={setFilter} />
     </div>
   );

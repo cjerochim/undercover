@@ -52,6 +52,39 @@ it("counts the claims in each stage", async () => {
   expect(stage(/Decided/).textContent).toBe("1Decided");
 });
 
+it("counts the claims left for a handler as needing someone", async () => {
+  stubApi({
+    "GET /claims": [...claims, summary("CLM-1005", "needs_handler")],
+  });
+  render(<Queue />);
+  await screen.findByText("Claims");
+  expect(stage(/Needs handler/).textContent).toBe("1Needs handler");
+  expect(screen.getByText(/claims · 2 need you/)).toBeDefined();
+  fireEvent.click(stage(/Needs handler/));
+  expect(rows()).toHaveLength(1);
+  expect(screen.getAllByText("Needs a handler").length).toBeGreaterThan(0);
+});
+
+it("shows the agent's run under the queue", async () => {
+  stubApi({
+    "GET /claims": claims,
+    "GET /runs/latest": {
+      run_id: 1,
+      cap: 2,
+      status: "running",
+      summary: "",
+      todos: [{ content: "Work CLM-1002", status: "in_progress" }],
+      started_at: "2026-12-07T19:48:40+00:00",
+      finished_at: null,
+    },
+  });
+  render(<Queue />);
+  expect(
+    await screen.findByRole("region", { name: "Agent run" }),
+  ).toBeDefined();
+  expect(await screen.findByText("0 of 1 done")).toBeDefined();
+});
+
 it("puts the payouts waiting for sign-off first", async () => {
   stubApi({ "GET /claims": claims });
   render(<Queue />);

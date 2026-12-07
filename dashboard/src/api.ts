@@ -4,7 +4,11 @@ export const API = "/api/v1";
 const POLL_MS = 2000;
 
 export type Status =
-  "waiting" | "in_progress" | "waiting_for_sign_off" | "decided";
+  | "waiting"
+  | "in_progress"
+  | "waiting_for_sign_off"
+  | "decided"
+  | "needs_handler";
 export type Outcome = "approve" | "decline" | "refer";
 
 export interface ClaimSummary {
@@ -86,14 +90,33 @@ export interface Handler {
 export interface Step {
   step_id: number;
   thread_id: string;
-  kind: "tool_call" | "tool_result" | "reply";
+  kind: "tool_call" | "tool_result" | "reply" | "error";
   name: string;
   content: string;
   recorded_at: string;
 }
 
-export interface Text {
-  text: string;
+export interface Instructions {
+  queue: string;
+  claim: string;
+}
+
+export type TodoStatus =
+  "pending" | "in_progress" | "done" | "left_for_handler";
+
+export interface Todo {
+  content: string;
+  status: TodoStatus;
+}
+
+export interface Run {
+  run_id: number;
+  cap: number;
+  status: "running" | "finished" | "stopped";
+  summary: string;
+  todos: Todo[];
+  started_at: string;
+  finished_at: string | null;
 }
 
 export async function getJson<T>(path: string): Promise<T> {
