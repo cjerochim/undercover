@@ -33,10 +33,19 @@ const running: Run = {
   finished_at: null,
 };
 
-it("says when there's been no run", async () => {
+it("says when there's been no run, with the command to copy", async () => {
   stubApi({ "GET /runs/latest": null });
+  const writeText = vi.fn(() => Promise.resolve());
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
   render(<RunCard />);
-  expect(await screen.findByText(/No run yet/)).toBeDefined();
+  expect(await screen.findByText("No run yet")).toBeDefined();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Copy the command to start a run" }),
+  );
+  expect(writeText).toHaveBeenCalledWith("uv run -m agent --cap 5");
+  expect(
+    screen.getByRole("button", { name: "Copied the command to start a run" }),
+  ).toBeDefined();
 });
 
 function bar() {

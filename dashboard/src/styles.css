@@ -727,6 +727,12 @@ svg {
   font-size: 14px;
 }
 
+/* With no chevron, the copy chip sits as far from the edge as from the top. */
+.run-line.idle {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-right: 17px;
+}
+
 .run-status {
   overflow: hidden;
   color: var(--muted);

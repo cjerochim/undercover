@@ -1,7 +1,9 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { usePolling, type Run, type Todo } from "./api";
 import { RUN_STATUSES, TODO_STATUSES, time } from "./format";
-import { Collapse, Icon } from "./ui";
+import { Collapse, CopyButton, Icon } from "./ui";
+
+const START = "uv run -m agent --cap 5";
 
 /** Turns each claim id in a to-do into a link to its claim. */
 function linked(text: string): ReactNode[] {
@@ -32,13 +34,11 @@ function Line({
   opens,
 }: Readonly<{ status: string; end: ReactNode; opens: boolean }>) {
   return (
-    <span className="run-line">
+    <span className={opens ? "run-line" : "run-line idle"}>
       <span className="strong">Agent run</span>
       <span className="run-status">{status}</span>
       <span className="tabular">{end}</span>
-      <span>
-        {opens && <Icon name="chevron" size={18} className="chevron" />}
-      </span>
+      {opens && <Icon name="chevron" size={18} className="chevron" />}
     </span>
   );
 }
@@ -69,7 +69,15 @@ export function RunCard() {
         <div className="run-bar idle">
           <Line
             status="No run yet"
-            end={<span className="mono muted">uv run -m agent --cap 5</span>}
+            end={
+              <CopyButton
+                text={START}
+                label="the command to start a run"
+                className="copy-id"
+              >
+                {START}
+              </CopyButton>
+            }
             opens={false}
           />
         </div>
