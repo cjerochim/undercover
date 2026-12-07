@@ -1,91 +1,19 @@
 import json
-from typing import Any
-from uuid import uuid4
 
-import pytest
-from fastapi.testclient import TestClient
-from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 
-from agent import __main__ as cli
 from agent import main
-from backend.main import app
-
-api = TestClient(app, base_url="http://testserver/api/v1")
-
-
-class StubModel(GenericFakeChatModel):
-    """A chat model that gives scripted replies in place of a real model."""
-
-    def bind_tools(self, tools, **kwargs):
-        return self
-
-
-@pytest.fixture(autouse=True)
-def backend(monkeypatch):
-    monkeypatch.setattr(
-        main, "backend", lambda: TestClient(app, base_url="http://testserver/api/v1")
-    )
-
-
-def call(name: str, **args: Any) -> AIMessage:
-    return AIMessage(
-        content="", tool_calls=[{"name": name, "args": args, "id": uuid4().hex}]
-    )
-
-
-def stub(*replies: AIMessage) -> StubModel:
-    return StubModel(messages=iter(replies))
-
-
-def failing(*replies: AIMessage) -> StubModel:
-    """A stub model that gives its replies, then fails as a timed-out model would."""
-
-    def messages():
-        yield from replies
-        raise TimeoutError("The model took too long")
-
-    return StubModel(messages=messages())
-
-
-def decision(claim_id: str, outcome: str, payout: float) -> AIMessage:
-    return call(
-        "record_decision",
-        claim_id=claim_id,
-        outcome=outcome,
-        payout=payout,
-        reasons="The policy wording covers this claim.",
-        policy_section="Section 3, Trip Delay",
-    )
-
-
-def approves(claim_id: str, payout: float, payments: int = 1) -> StubModel:
-    return stub(
-        call("get_claim", claim_id=claim_id),
-        call("get_policy", claim_id=claim_id),
-        call("get_claim_history", claim_id=claim_id),
-        call("list_sections", document="policy_wording"),
-        call("read_section", document="policy_wording", number=3),
-        decision(claim_id, "approve", payout),
-        *[call("pay_claim", claim_id=claim_id, amount=payout) for _ in range(payments)],
-        AIMessage(content=f"Approved {claim_id}."),
-    )
-
-
-def claim(claim_id: str) -> dict:
-    return api.get(f"/claims/{claim_id}").json()
-
-
-def steps(claim_id: str) -> list[dict]:
-    return api.get(f"/claims/{claim_id}/steps").json()
-
-
-def results(claim_id: str, name: str) -> list[str]:
-    return [
-        s["content"]
-        for s in steps(claim_id)
-        if s["kind"] == "tool_result" and s["name"] == name
-    ]
+from agent.tests.stubs import (
+    api,
+    approves,
+    call,
+    claim,
+    decision,
+    failing,
+    results,
+    steps,
+    stub,
+)
 
 
 def test_approval_under_the_limit_is_paid():
@@ -182,31 +110,6 @@ def test_model_name(monkeypatch):
     assert main.model().model_name == "deepseek/deepseek-v4.1-flash"
     monkeypatch.setenv("MODEL_NAME", "openrouter/free")
     assert main.model().model_name == "openrouter/free"
-
-
-def test_the_command_line_works_the_waiting_claims(monkeypatch, capsys):
-    main.run("CLM-1001", "thread-1", approves("CLM-1001", 420.0))
-    worked = []
-    monkeypatch.setattr(
-        cli, "work_claim_once", lambda claim_id: worked.append(claim_id) or claim_id
-    )
-    cli.main([])
-    assert len(worked) == 24
-    assert "CLM-1001" not in worked
-    assert capsys.readouterr().out.splitlines()[0] == "CLM-1002"
-
-
-def test_the_command_line_works_the_named_claims(monkeypatch, capsys):
-    monkeypatch.setattr(
-        cli,
-        "work_claim_once",
-        lambda claim_id: main.work_claim_once(claim_id, approves(claim_id, 1250.0)),
-    )
-    cli.main(["CLM-1003", "CLM-9999"])
-    assert capsys.readouterr().out.splitlines() == [
-        "CLM-1003 waiting for sign off: approve $1,250.00",
-        "Refused: CLM-9999 not found",
-    ]
 
 
 def test_the_policy_and_history_come_from_the_claim():

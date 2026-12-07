@@ -126,17 +126,17 @@ One run works the queue: it plans, delegates each claim, recovers from failures 
 
 Success criteria, each a stub-model test on the real backend (no model is called):
 
-- [ ] The to-do list is stored: after the run, `GET /api/v1/runs/latest` holds the list the stub last wrote, and the run is `finished` with the stub's summary
-- [ ] The cap: a run capped at 2 whose stub asks for 3 claims works 2. The third `work_claim` is refused with the cap in the message, and 23 claims stay `waiting`
-- [ ] A failed claim doesn't stop the run: with the claim stub for `CLM-1002` raising, the run still decides `CLM-1001` and `CLM-1003` and finishes
-- [ ] A failed claim is retried: `CLM-1002` fails on its first attempt and is decided on its second, ending `decided` with steps from two thread ids and one `error` step
-- [ ] A claim that fails twice ends `needs_handler`, and the run finishes
-- [ ] The check for missed claims: a stub that calls `finish_run` after one claim of a cap of 2 is refused with the waiting claims named, works a second claim, and then finishes. A run whose scope has no waiting claims left finishes under its cap
-- [ ] A stub that stops without calling `finish_run` still leaves the run `finished`
-- [ ] The system prompt is the `queue` text from the API
-- [ ] The command line: `--cap 5` passes the cap, named claims set the scope, and each line and the summary are printed
-- [ ] Live, with the model (a few cents): after `uv run -m backend.seed`, `uv run -m agent --cap 2` prints two lines and a summary. `GET /api/v1/runs/latest` shows a finished run whose to-dos are all done or left for a handler, and 23 claims are still `waiting`
-- [ ] `npm run check:python` passes with coverage of at least 80%
+- [x] The to-do list is stored: after the run, `GET /api/v1/runs/latest` holds the list the stub last wrote, and the run is `finished` with the stub's summary
+- [x] The cap: a run capped at 2 whose stub asks for 3 claims works 2. The third `work_claim` is refused with the cap in the message, and 23 claims stay `waiting`
+- [x] A failed claim doesn't stop the run: with the claim stub for `CLM-1002` raising, the run still decides `CLM-1001` and `CLM-1003` and finishes
+- [x] A failed claim is retried: `CLM-1002` fails on its first attempt and is decided on its second, ending `decided` with steps from two thread ids and one `error` step
+- [x] A claim that fails twice ends `needs_handler`, and the run finishes
+- [x] The check for missed claims: a stub that calls `finish_run` after one claim of a cap of 2 is refused with the waiting claims named, works a second claim, and then finishes. A run whose scope has no waiting claims left finishes under its cap
+- [x] A stub that stops without calling `finish_run` still leaves the run `finished`
+- [x] The system prompt is the `queue` text from the API
+- [x] The command line: `--cap 5` passes the cap, named claims set the scope, and each line and the summary are printed
+- [x] Live, with the model (a few cents): after `uv run -m backend.seed`, `uv run -m agent --cap 2` prints two lines and a summary. `GET /api/v1/runs/latest` shows a finished run whose to-dos are all done or left for a handler, and 23 claims are still `waiting`
+- [x] `npm run check:python` passes with coverage of at least 80%
 
 ## Phase 4: The dashboard
 
