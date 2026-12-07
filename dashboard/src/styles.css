@@ -697,9 +697,8 @@ svg {
   margin: 0;
 }
 
-.run-empty {
-  gap: 12px;
-  padding: 28px;
+.run-bar.idle {
+  cursor: default;
 }
 
 /* The whole row is the progress bar: the fill grows to its share, and the

@@ -26,15 +26,19 @@ function status(run: Run): string {
 }
 
 /** The bar's one line. It's drawn twice: on the track, and inverted on the fill. */
-function Line({ run, done }: Readonly<{ run: Run; done: number }>) {
+function Line({
+  status,
+  end,
+  opens,
+}: Readonly<{ status: string; end: ReactNode; opens: boolean }>) {
   return (
     <span className="run-line">
       <span className="strong">Agent run</span>
-      <span className="run-status">{status(run)}</span>
-      <span className="tabular">
-        {done} of {run.todos.length} done
+      <span className="run-status">{status}</span>
+      <span className="tabular">{end}</span>
+      <span>
+        {opens && <Icon name="chevron" size={18} className="chevron" />}
       </span>
-      <Icon name="chevron" size={18} className="chevron" />
     </span>
   );
 }
@@ -61,12 +65,14 @@ export function RunCard() {
   if (run === undefined) return null;
   if (run === null) {
     return (
-      <section className="card run run-empty" aria-label="Agent run">
-        <h2 className="card-title">Agent run</h2>
-        <p className="muted">
-          No run yet. Start one with{" "}
-          <span className="mono">uv run -m agent --cap 5</span>.
-        </p>
+      <section className="card run" aria-label="Agent run">
+        <div className="run-bar idle">
+          <Line
+            status="No run yet"
+            end={<span className="mono muted">uv run -m agent --cap 5</span>}
+            opens={false}
+          />
+        </div>
       </section>
     );
   }
@@ -77,6 +83,13 @@ export function RunCard() {
   const share = run.todos.length
     ? Math.round((done / run.todos.length) * 100)
     : 0;
+  const line = (
+    <Line
+      status={status(run)}
+      end={`${String(done)} of ${String(run.todos.length)} done`}
+      opens
+    />
+  );
   return (
     <section className="card run" aria-label="Agent run">
       <button
@@ -88,9 +101,9 @@ export function RunCard() {
           setOpen(!open);
         }}
       >
-        <Line run={run} done={done} />
+        {line}
         <span className="run-fill" aria-hidden="true">
-          <Line run={run} done={done} />
+          {line}
         </span>
       </button>
       <Collapse open={open}>
