@@ -1935,6 +1935,46 @@ svg {
   }
 }
 
+/* Once the side column wraps below the claim, it takes the full width: the
+   payment and what the agent read on the left, the policy beside them. */
+@media (width < 960px) {
+  .claim-aside {
+    position: static;
+    display: grid;
+    flex-basis: 100%;
+    grid-template-areas:
+      "payment policy"
+      "reading policy";
+    grid-template-rows: auto 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    max-width: none;
+  }
+
+  .claim-aside .payment {
+    grid-area: payment;
+  }
+
+  .claim-aside .policy {
+    grid-area: policy;
+  }
+
+  .claim-aside .reading {
+    grid-area: reading;
+  }
+}
+
+@media (width < 640px) {
+  .claim-aside {
+    grid-template-areas:
+      "payment"
+      "policy"
+      "reading";
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* On wide screens all three sit in one row, with more room for the queue card
    so its five stage labels break only between words. */
 @media (width >= 1280px) {
@@ -1962,11 +2002,6 @@ svg {
   .card,
   .hero {
     padding: 22px;
-  }
-
-  .claim-aside {
-    position: static;
-    max-width: none;
   }
 
   .facts div {

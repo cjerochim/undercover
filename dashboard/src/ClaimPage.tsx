@@ -417,7 +417,7 @@ function sectionsRead(
 function TheReading({ steps }: Readonly<{ steps: Step[] }>) {
   const read = sectionsRead(steps);
   return (
-    <section className="card policy" aria-label="What the agent read">
+    <section className="card policy reading" aria-label="What the agent read">
       <div className="spread">
         <h2 className="card-label">What the agent read</h2>
         <span className="small muted tabular">
