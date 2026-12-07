@@ -98,17 +98,17 @@ The pilot's agent becomes the claim agent. It looks up the documents by section,
 
 Success criteria:
 
-- [ ] The pilot's stub-model tests pass, updated for the section tools: approval under the limit, over the limit, decline, a repeated payment, the steps in order and the command-line tests
-- [ ] Test: the system prompt is the `claim` text from `GET /api/v1/agent/instructions`
-- [ ] Test: `read_section` through the tool returns the manual's section 10, and its call and result are recorded as steps on the claim
-- [ ] Test: a stub model that raises partway leaves the claim `waiting` with one failure, the steps up to the error plus an `error` step recorded, and the line says it's back in the queue
-- [ ] Test: a stub model that stops without a decision is treated the same way
-- [ ] Test: a second failure on the same claim leaves it `needs_handler`
-- [ ] Test: a claim that raises after its decision is recorded stays decided and isn't released
-- [ ] Test: `model()` defaults to `deepseek/deepseek-v4.1-flash` and `MODEL_NAME` overrides it
-- [ ] `git grep -n -E "open\(|data/|backend\." -- agent ':!agent/tests'` prints nothing, and `git grep -n evals -- backend agent` prints nothing
-- [ ] Live, with the model (well under a cent): after `uv run -m backend.seed`, a script runs `work_claim_once("CLM-1001")`. It prints a decided line, and the claim's steps show `list_sections` and `read_section` calls, with no whole document read
-- [ ] `npm run check:python` passes with coverage of at least 80%
+- [x] The pilot's stub-model tests pass, updated for the section tools: approval under the limit, over the limit, decline, a repeated payment, the steps in order and the command-line tests
+- [x] Test: the system prompt is the `claim` text from `GET /api/v1/agent/instructions`
+- [x] Test: `read_section` through the tool returns the manual's section 10, and its call and result are recorded as steps on the claim
+- [x] Test: a stub model that raises partway leaves the claim `waiting` with one failure, the steps up to the error plus an `error` step recorded, and the line says it's back in the queue
+- [x] Test: a stub model that stops without a decision is treated the same way
+- [x] Test: a second failure on the same claim leaves it `needs_handler`
+- [x] Test: a claim that raises after its decision is recorded stays decided and isn't released
+- [x] Test: `model()` defaults to `deepseek/deepseek-v4.1-flash` and `MODEL_NAME` overrides it
+- [x] `git grep -n -E "open\(|data/|backend\." -- agent ':!agent/tests'` prints nothing, and `git grep -n evals -- backend agent` prints nothing
+- [x] Live, with the model (well under a cent): after `uv run -m backend.seed`, a script runs `work_claim_once("CLM-1001")`. It prints a decided line, and the claim's steps show `list_sections` and `read_section` calls, with no whole document read
+- [x] `npm run check:python` passes with coverage of at least 80%
 
 ## Phase 3: The queue agent
 

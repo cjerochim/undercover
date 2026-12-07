@@ -1,6 +1,6 @@
 # Status
 
-The pilot from `docs/PLAN.md` is built. The harness from `docs/PLAN_HARNESS.md` is in progress: Phase 1 (the backend) is done.
+The pilot from `docs/PLAN.md` is built. The harness from `docs/PLAN_HARNESS.md` is in progress: Phases 1 (the backend) and 2 (the claim agent) are done.
 
 ## Built
 
@@ -10,7 +10,7 @@ The pilot from `docs/PLAN.md` is built. The harness from `docs/PLAN_HARNESS.md` 
   - `release_claim` puts back a claim that failed: to waiting the first time, to needs handler (left for a handler) the second.
   - The workflow: `start_claim`, `record_step`, `list_steps`, `record_decision`, `pay_claim` and `sign_off`. The statuses (waiting, in progress, waiting for sign-off, decided) move through the `MOVES` table in `backend/db.py`.
   - A payment over $1,000.00 is refused until a handler signs off, and the sign-off makes the payment. Repeating a request with the same input returns the same result, and a claim is never paid twice.
-- `agent/`: the UnderCover Agent, LangChain's `create_agent` on OpenRouter (`openai/gpt-6-luna` with low reasoning, or `MODEL_NAME`). It reaches everything through the API. Its tools are `get_claim`, `get_policy`, `get_claim_history`, `get_policy_wording`, `record_decision` and `pay_claim`; the policy and history tools take the claim id. `run(claim_id, thread_id)` fetches its instructions from the API (`backend/agent_instructions.md`) and records every tool call, tool result and reply as a step as it happens.
+- `agent/`: the UnderCover Agent, LangChain's `create_agent` on OpenRouter (`deepseek/deepseek-v4.1-flash` with low reasoning, or `MODEL_NAME`). It reaches everything through the API. The claim agent's tools are `get_claim`, `get_policy`, `get_claim_history`, `list_sections`, `read_section`, `record_decision` and `pay_claim`; it reads only the sections of the wording and the manual it needs. `run(claim_id, thread_id)` records every tool call, tool result and reply as a step, with `ModelRetryMiddleware` for provider errors and a limit of 30 model calls. `work_claim_once(claim_id)` runs a claim on a fresh thread and, if it fails before a decision, records an `error` step and releases the claim.
 - `dashboard/`: React in design A, "Quiet Ledger" (see `docs/BRAND.md`), light and dark with a toggle that remembers the choice, refreshing every two seconds.
   - The queue: a card for the payouts waiting for sign-off, a card with a square per claim and a filter per stage, a card with the decisions so far, and the claims list with search, filters and rows that open in place.
   - The claim page: the claim and its facts, the agent's decision with the payout's share of the claim, the story, line items and documents as panels, the payment with a sign-off for payouts over $1,000.00, the policy and earlier claims, and the agent's trace with a drawer for every call and answer.

@@ -3,10 +3,17 @@
 import json
 import os
 from typing import Any, Literal
+from uuid import uuid4
 
 import httpx
+import openai
 from dotenv import load_dotenv
 from langchain.agents import create_agent
+from langchain.agents.middleware import (
+    AgentMiddleware,
+    ModelCallLimitMiddleware,
+    ModelRetryMiddleware,
+)
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from langchain_core.tools import tool
@@ -17,7 +24,13 @@ load_dotenv(override=True)
 
 API_URL = "http://localhost:8000/api/v1"
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-DEFAULT_MODEL = "openai/gpt-6-luna"
+DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"
+# Errors from the model provider that are worth another try.
+TRANSIENT_ERRORS = (
+    openai.APIConnectionError,
+    openai.RateLimitError,
+    openai.InternalServerError,
+)
 
 
 def backend() -> httpx.Client:
@@ -74,10 +87,22 @@ def get_claim_history(claim_id: str) -> str:
     return linked(claim_id, "customer_id", "/customers/{}/claims")
 
 
+Document = Literal["policy_wording", "claims_manual"]
+
+
 @tool
-def get_policy_wording() -> str:
-    """Read the policy wording, which every decision follows."""
-    return get("/policy-wording")["text"]
+def list_sections(document: Document) -> str:
+    """List the numbered sections of the policy wording or the claims manual."""
+    return "\n".join(
+        f"{s['number']}. {s['title']}" for s in get(f"/documents/{document}")
+    )
+
+
+@tool
+def read_section(document: Document, number: int) -> str:
+    """Read one numbered section of the policy wording or the claims manual."""
+    section = get(f"/documents/{document}/sections/{number}")
+    return text(section if isinstance(section, str) else section["text"])
 
 
 @tool
@@ -116,21 +141,36 @@ TOOLS = [
     get_claim,
     get_policy,
     get_claim_history,
-    get_policy_wording,
+    list_sections,
+    read_section,
     record_decision,
     pay_claim,
 ]
 
 
 def model() -> ChatOpenAI:
-    """Return the model named in MODEL_NAME, or GPT-6 Luna by default."""
+    """Return the model named in MODEL_NAME, or DeepSeek V4.1 Flash by default."""
     name = os.getenv("MODEL_NAME")
     return ChatOpenAI(
         model=name or DEFAULT_MODEL,
         base_url=OPENROUTER_BASE_URL,
         api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
         reasoning_effort=None if name else "low",
+        timeout=120,
     )
+
+
+def retries() -> AgentMiddleware[Any, Any]:
+    """Try a model call again after a timeout or an error from the provider."""
+    return ModelRetryMiddleware(
+        max_retries=3, retry_on=TRANSIENT_ERRORS, on_failure="error"
+    )
+
+
+# A claim agent that makes this many model calls is stuck, so the claim fails.
+CALL_LIMIT: AgentMiddleware[Any, Any] = ModelCallLimitMiddleware(
+    run_limit=30, exit_behavior="error"
+)
 
 
 def steps(message: BaseMessage) -> list[dict[str, str]]:
@@ -156,7 +196,8 @@ def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
     agent = create_agent(
         llm or model(),
         tools=TOOLS,
-        system_prompt=get("/agent/instructions")["text"],
+        system_prompt=get("/agent/instructions")["claim"],
+        middleware=[retries(), CALL_LIMIT],
     )
     seen = 1  # the request below
     reply = ""
@@ -171,3 +212,41 @@ def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
             reply = message.text
         seen = len(state["messages"])
     return reply
+
+
+def line(claim: dict[str, Any]) -> str:
+    """Sum up where a claim stands in one line."""
+    decision = claim["decision"]
+    outcome = (
+        f"{decision['outcome']} ${decision['payout']:,.2f}"
+        if decision
+        else "no decision"
+    )
+    return f"{claim['claim_id']} {claim['status'].replace('_', ' ')}: {outcome}"
+
+
+def work_claim_once(claim_id: str, llm: BaseChatModel | None = None) -> str:
+    """Work a claim from a clean start; put it back if it fails before a decision."""
+    thread_id = uuid4().hex
+    problem = ""
+    try:
+        run(claim_id, thread_id, llm)
+    except Exception as error:  # a long run meets timeouts and failed steps
+        problem = f"{type(error).__name__}: {error}"
+    claim = get(f"/claims/{claim_id}")
+    if isinstance(claim, str):
+        return claim
+    if claim["status"] == "in_progress":
+        problem = problem or "The claim agent stopped without recording a decision"
+    if problem:
+        step = {"thread_id": thread_id, "kind": "error", "name": "", "content": problem}
+        post(f"/claims/{claim_id}/steps", step)
+    if claim["status"] != "in_progress":
+        return line(claim)
+    released = post(f"/claims/{claim_id}/release", {})
+    where = (
+        "left for a handler"
+        if released["status"] == "needs_handler"
+        else "back in the queue"
+    )
+    return f"{claim_id} failed ({problem[:200]}), {where}"
