@@ -56,8 +56,8 @@ function NeedsYou({ claims }: Readonly<{ claims: ClaimSummary[] }>) {
         {signOffs.length > 0 ? (
           <>
             <h1>
-              {plural(signOffs.length, "payout is", "payouts are")} waiting for
-              your sign-off
+              {plural(signOffs.length, "payout is", "payouts are")} waiting for{" "}
+              <span className="nowrap">your sign-off</span>
             </h1>
             <p className="muted">
               {money(total)} in total. Each is over the {money(SIGN_OFF_LIMIT)}{" "}
@@ -66,7 +66,10 @@ function NeedsYou({ claims }: Readonly<{ claims: ClaimSummary[] }>) {
           </>
         ) : (
           <>
-            <h1>Nothing is waiting for your sign-off</h1>
+            <h1>
+              Nothing is waiting for{" "}
+              <span className="nowrap">your sign-off</span>
+            </h1>
             <p className="muted">
               The agent pays up to {money(SIGN_OFF_LIMIT)} on its own. Larger
               payouts land here for a handler.

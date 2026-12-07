@@ -105,7 +105,9 @@ it("says when nothing waits for sign-off", async () => {
   stubApi({ "GET /claims": claims.slice(0, 3) });
   render(<Queue />);
   expect(
-    await screen.findByText("Nothing is waiting for your sign-off"),
+    await screen.findByRole("heading", {
+      name: "Nothing is waiting for your sign-off",
+    }),
   ).toBeDefined();
 });
 

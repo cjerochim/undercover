@@ -816,7 +816,7 @@ svg {
   flex-direction: column;
   gap: 6px;
   min-height: 64px;
-  padding: 10px 10px 8px;
+  padding: 10px 8px 8px;
   border: 0;
   border-radius: 14px;
   background: transparent;
@@ -1857,6 +1857,18 @@ svg {
 @media (width >= 980px) {
   .hero {
     grid-column: span 2;
+  }
+}
+
+/* On wide screens the queue card gets more room, so its five stage labels
+   break only between words. */
+@media (width >= 1280px) {
+  .bento {
+    grid-template-columns: 2fr 1.4fr 1fr;
+  }
+
+  .hero {
+    grid-column: auto;
   }
 }
 
