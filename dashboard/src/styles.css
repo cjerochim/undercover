@@ -687,7 +687,6 @@ svg {
   align-self: flex-start;
 }
 
-.queue-card,
 .run {
   display: flex;
   flex-direction: column;
@@ -808,6 +807,7 @@ svg {
   text-underline-offset: 3px;
 }
 
+.queue-card,
 .decisions {
   display: flex;
   flex-direction: column;
