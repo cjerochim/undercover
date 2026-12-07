@@ -23,9 +23,13 @@ test("the queue shows the agent's run as its to-do list changes", async ({
   const card = page.getByRole("region", { name: "Agent run" });
   await expect(card).toContainText("Running · capped at 2 claims");
   await expect(card).toContainText("0 of 2 done");
-  await expect(card.getByRole("listitem").first()).toContainText(
+  await expect(card.getByRole("list", { name: "Current to-do" })).toContainText(
     "Work CLM-1006In progress",
   );
+  await card.getByRole("button", { name: /Agent run/ }).click();
+  await expect(
+    card.getByRole("list", { name: "To-do list" }).getByRole("listitem"),
+  ).toHaveCount(2);
 
   await request.post(todos, {
     data: {
