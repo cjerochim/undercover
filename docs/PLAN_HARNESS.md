@@ -121,7 +121,7 @@ One run works the queue: it plans, delegates each claim, recovers from failures 
   - `work_claim(claim_id)`: refuses a claim outside the scope, or a new claim once the cap is reached. Otherwise it runs `work_claim_once` and returns its line.
   - `finish_run(summary)`: refuses while the run is under its cap and a claim in scope is still waiting, naming those claims. Otherwise it calls `finish_run` on the backend.
   - `run_queue(cap, claim_ids, llm, claim_llm)`: starts the run, then streams the queue agent with `ModelRetryMiddleware` and a recursion limit sized to the cap. It finishes the run if the agent didn't, and returns the summary. `claim_llm` is a function from claim id to model, so tests can give each claim its own stub.
-- `backend/instructions/queue.md`: list the waiting claims, choose the order (for example, the simplest first, so most claims finish early), write a to-do for each claim within the cap plus one for the final check, and keep the list up to date: one item in progress at a time, done or left for a handler as each line comes back. Put a failed claim back on the list and try it again. Finish with a short summary for the handlers: how many were approved, declined and referred, the payouts waiting for sign-off, and any claims left for a handler.
+- `backend/instructions/queue.md`: list the waiting claims, choose the order (for example, the simplest first, so most claims finish early), write a to-do for each claim within the cap, and keep the list up to date: one item in progress at a time, done or left for a handler as each line comes back. Put a failed claim back on the list and try it again. Finish with a short summary for the handlers: how many were approved, declined and referred, the payouts waiting for sign-off, and any claims left for a handler.
 - `agent/__main__.py`: `uv run -m agent [--cap N] [CLM-...]`. With no cap it covers every waiting claim.
 
 Success criteria, each a stub-model test on the real backend (no model is called):
@@ -167,11 +167,11 @@ Prove the harness on the real model as the brief asks, and bring the documents u
 
 Success criteria:
 
-- [ ] Live, with the default model (a few cents): after `uv run -m backend.seed`, `uv run -m agent --cap 5` works five claims on its own and prints five lines and a summary
-- [ ] During that run, screenshots with the Playwright MCP server show the run card's to-do list being written, then items moving to in progress and done. Afterwards, each of the five claims shows its steps and its "What the agent read" panel, with sections of the wording and, where it applies, the manual
-- [ ] After the run, 20 claims are still `waiting`, none is `in_progress`, and no approval over $1,000.00 has a payment
-- [ ] `docs/SPEC.md`, `docs/TECH_STACK.md` and `docs/STATUS.md` describe the product as it now is
-- [ ] `npm run check` passes: ruff, pyright, pytest, ESLint, Prettier, tsc, vitest and Playwright
+- [x] Live, with the default model (a few cents): after `uv run -m backend.seed`, `uv run -m agent --cap 5` works five claims on its own and prints five lines and a summary
+- [x] During that run, screenshots taken by a Playwright script (no Playwright MCP server was connected) show the run card's to-do list being written, then items moving to in progress and done. Afterwards, each of the five claims shows its steps and its "What the agent read" panel, with sections of the wording and, where it applies, the manual
+- [x] After the run, 20 claims are still `waiting`, none is `in_progress`, and no approval over $1,000.00 has a payment
+- [x] `docs/SPEC.md`, `docs/TECH_STACK.md` and `docs/STATUS.md` describe the product as it now is
+- [x] `npm run check` passes: ruff, pyright, pytest, ESLint, Prettier, tsc, vitest and Playwright
 
 ## Not in this build
 
