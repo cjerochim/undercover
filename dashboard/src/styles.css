@@ -691,39 +691,82 @@ svg {
 .run {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  padding: 8px;
 }
 
 .run p {
   margin: 0;
 }
 
-.run-toggle {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 20px;
-  gap: 16px;
-  align-items: center;
+.run-empty {
+  gap: 12px;
+  padding: 28px;
+}
+
+/* The whole row is the progress bar: the fill grows to its share, and the
+   line drawn on it is inverted, so text reads on both sides of the edge. */
+.run-bar {
+  position: relative;
+  display: block;
+  width: 100%;
   padding: 0;
+  overflow: hidden;
   border: 0;
-  background: transparent;
+  border-radius: 20px;
+  background: var(--sub);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
 }
 
-.run-toggle:disabled {
-  cursor: default;
+.run-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 20px;
+  gap: 14px;
+  align-items: center;
+  min-height: 60px;
+  padding: 0 20px;
+  font-size: 14px;
 }
 
-.run-toggle:disabled .chevron {
-  visibility: hidden;
+.run-status {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* The list opens in place, so a closed list adds no gap below the card. */
-.run > .collapse {
-  margin-top: -20px;
+.run-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--solid);
+  color: var(--on-solid);
+  clip-path: inset(0 calc(100% - var(--share)) 0 0);
+  transition: clip-path 600ms var(--ease) 120ms;
 }
 
-.run > .collapse .todos {
+.run-fill .run-status,
+.run-fill .chevron {
+  color: inherit;
+  opacity: 0.78;
+}
+
+.run-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 20px 12px;
+}
+
+.run-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 760px;
+  line-height: 1.6;
+}
+
+.todos {
   margin-top: 20px;
 }
 

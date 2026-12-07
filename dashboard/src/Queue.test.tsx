@@ -82,7 +82,9 @@ it("shows the agent's run under the queue", async () => {
   expect(
     await screen.findByRole("region", { name: "Agent run" }),
   ).toBeDefined();
-  expect(await screen.findByText("0 of 1 done")).toBeDefined();
+  expect(
+    (await screen.findByRole("button", { name: /Agent run/ })).textContent,
+  ).toContain("Running · Work CLM-10020 of 1 done");
 });
 
 it("puts the payouts waiting for sign-off first", async () => {

@@ -39,27 +39,27 @@ it("says when there's been no run", async () => {
   expect(await screen.findByText(/No run yet/)).toBeDefined();
 });
 
-it("starts collapsed, showing the progress and the to-do in progress", async () => {
+function bar() {
+  return screen.getByRole("button", { name: /Agent run/ });
+}
+
+it("starts collapsed, as a bar filled to the run's progress", async () => {
   stubApi({ "GET /runs/latest": running });
   render(<RunCard />);
-  const toggle = await screen.findByRole("button", { name: /Agent run/ });
-  expect(toggle.getAttribute("aria-expanded")).toBe("false");
-  expect(screen.getByText(/Running · capped at 5 claims/)).toBeDefined();
-  expect(screen.getByText("2 of 4 done")).toBeDefined();
-  const current = screen.getByRole("list", { name: "Current to-do" });
-  expect(current.textContent).toBe("Work CLM-1013 (trip delay)In progress");
+  await screen.findByRole("button", { name: /Agent run/ });
+  expect(bar().getAttribute("aria-expanded")).toBe("false");
+  expect(bar().style.getPropertyValue("--share")).toBe("50%");
+  expect(bar().textContent).toContain(
+    "Agent runRunning · Work CLM-1013 (trip delay)2 of 4 done",
+  );
 });
 
 it("opens to the whole to-do list with where each item stands", async () => {
   stubApi({ "GET /runs/latest": running });
   render(<RunCard />);
   fireEvent.click(await screen.findByRole("button", { name: /Agent run/ }));
-  expect(
-    screen
-      .getByRole("button", { name: /Agent run/ })
-      .getAttribute("aria-expanded"),
-  ).toBe("true");
-  expect(screen.queryByRole("list", { name: "Current to-do" })).toBeNull();
+  expect(bar().getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByText(/Running · capped at 5 claims/)).toBeDefined();
   const list = screen.getByRole("list", { name: "To-do list" });
   const items = within(list).getAllByRole("listitem");
   expect(items.map((item) => item.textContent)).toEqual([
@@ -75,7 +75,7 @@ it("opens to the whole to-do list with where each item stands", async () => {
   ).toBe("#/claims/CLM-1004");
 });
 
-it("shows the next to-do between claims", async () => {
+it("names the next to-do between claims", async () => {
   stubApi({
     "GET /runs/latest": {
       ...running,
@@ -86,22 +86,20 @@ it("shows the next to-do between claims", async () => {
     },
   });
   render(<RunCard />);
-  const current = await screen.findByRole("list", { name: "Current to-do" });
-  expect(current.textContent).toBe("Work CLM-1013To do");
+  await screen.findByRole("button", { name: /Agent run/ });
+  expect(bar().textContent).toContain("Running · Work CLM-1013");
 });
 
 it("says the agent is planning before it writes its list", async () => {
   stubApi({ "GET /runs/latest": { ...running, todos: [] } });
   render(<RunCard />);
-  expect(
-    await screen.findByText("The agent is planning its run."),
-  ).toBeDefined();
-  expect(
-    screen.getByRole("button", { name: /Agent run/ }).hasAttribute("disabled"),
-  ).toBe(true);
+  await screen.findByRole("button", { name: /Agent run/ });
+  expect(bar().textContent).toContain("Running · planning the run0 of 0 done");
+  expect(bar().style.getPropertyValue("--share")).toBe("0%");
+  expect(screen.getByText("The agent is planning its run.")).toBeDefined();
 });
 
-it("shows the summary once the run finishes", async () => {
+it("keeps the summary for when the bar is opened", async () => {
   stubApi({
     "GET /runs/latest": {
       ...running,
@@ -112,17 +110,17 @@ it("shows the summary once the run finishes", async () => {
     },
   });
   render(<RunCard />);
-  expect(
-    await screen.findByText("One claim approved for $186.00."),
-  ).toBeDefined();
+  await screen.findByRole("button", { name: /Agent run/ });
+  expect(bar().textContent).toContain("Agent runFinished1 of 1 done");
+  expect(bar().style.getPropertyValue("--share")).toBe("100%");
+  expect(screen.getByRole("heading", { name: "Summary" })).toBeDefined();
+  expect(screen.getByText("One claim approved for $186.00.")).toBeDefined();
   expect(screen.getByText(/Finished · capped at 1 claim ·/)).toBeDefined();
-  expect(screen.queryByRole("list", { name: "Current to-do" })).toBeNull();
 });
 
-it("says when a run stopped before it finished", async () => {
+it("says when a run stopped", async () => {
   stubApi({ "GET /runs/latest": { ...running, status: "stopped" } });
   render(<RunCard />);
-  expect(
-    await screen.findByText("The run stopped before it finished."),
-  ).toBeDefined();
+  await screen.findByRole("button", { name: /Agent run/ });
+  expect(bar().textContent).toContain("Agent runStopped");
 });
