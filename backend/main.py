@@ -1,6 +1,7 @@
 """The UnderCover backend."""
 
 import json
+import re
 import sqlite3
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
@@ -14,11 +15,16 @@ from pydantic import BaseModel, Field, model_validator
 from backend import db
 from backend.seed import DATA, load, seed
 
-Status = Literal["waiting", "in_progress", "waiting_for_sign_off", "decided"]
+Status = Literal[
+    "waiting", "in_progress", "waiting_for_sign_off", "decided", "needs_handler"
+]
 Outcome = Literal["approve", "decline", "refer"]
+DocumentName = Literal["policy_wording", "claims_manual"]
+TodoStatus = Literal["pending", "in_progress", "done", "left_for_handler"]
 
 APPROVAL_LIMIT: float = load("company.json")["payout_approval_limit"]
-INSTRUCTIONS = Path(__file__).parent / "agent_instructions.md"
+INSTRUCTIONS = Path(__file__).parent / "instructions"
+RUN = "SELECT run_id, cap, status, summary, todos, started_at, finished_at FROM runs"
 DECISION = (
     "SELECT outcome, payout, reasons, policy_section, decided_at"
     " FROM decisions WHERE claim_id = ?"
@@ -71,7 +77,7 @@ class SignOff(BaseModel):
 
 class NewStep(BaseModel):
     thread_id: str
-    kind: Literal["tool_call", "tool_result", "reply"]
+    kind: Literal["tool_call", "tool_result", "reply", "error"]
     name: str
     content: str
 
@@ -178,6 +184,49 @@ class Text(BaseModel):
     text: str
 
 
+class Section(BaseModel):
+    number: int
+    title: str
+    text: str
+
+
+class SectionTitle(BaseModel):
+    number: int
+    title: str
+
+
+class Instructions(BaseModel):
+    queue: str
+    claim: str
+
+
+class NewRun(BaseModel):
+    cap: int = Field(gt=0)
+
+
+class Todo(BaseModel):
+    content: str = Field(min_length=1)
+    status: TodoStatus
+
+
+class Todos(BaseModel):
+    todos: list[Todo]
+
+
+class Summary(BaseModel):
+    summary: str = Field(min_length=1)
+
+
+class Run(BaseModel):
+    run_id: int
+    cap: int
+    status: Literal["running", "finished", "stopped"]
+    summary: str
+    todos: list[Todo]
+    started_at: str
+    finished_at: str | None
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Seed the database the first time the backend starts."""
@@ -264,6 +313,25 @@ def move(connection: sqlite3.Connection, claim_id: str, action: str) -> None:
         )
 
 
+def sections(document: DocumentName) -> list[Section]:
+    """Split a document into its numbered sections, each with its heading."""
+    text = (DATA / f"{document}.md").read_text(encoding="utf-8")
+    return [
+        Section(number=int(number), title=title, text=f"## {heading}".strip())
+        for heading, number, title in re.findall(
+            r"^## ((\d+)\. (.+?)\n.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL
+        )
+    ]
+
+
+def run_of(connection: sqlite3.Connection, run_id: int) -> Run:
+    """Return a run with its to-do list, or raise a 404."""
+    found = connection.execute(f"{RUN} WHERE run_id = ?", (run_id,)).fetchone()
+    if found is None:
+        raise HTTPException(404, f"Run {run_id} not found")
+    return Run.model_validate({**dict(found), "todos": json.loads(found["todos"])})
+
+
 def pay(
     connection: sqlite3.Connection, claim_id: str, amount: float, handler: str | None
 ) -> Payment:
@@ -345,16 +413,28 @@ def get_claim_history(customer_id: str, connection: Db) -> list[PreviousClaim]:
     return [PreviousClaim.model_validate(c) for c in customer["previous_claims"]]
 
 
-@api.get("/policy-wording", operation_id="get_policy_wording")
-def get_policy_wording() -> Text:
-    """Get the policy wording that decisions follow."""
-    return Text(text=(DATA / "policy_wording.md").read_text(encoding="utf-8"))
+@api.get("/documents/{document}", operation_id="list_sections")
+def list_sections(document: DocumentName) -> list[SectionTitle]:
+    """List the numbered sections of the policy wording or the claims manual."""
+    return [SectionTitle(number=s.number, title=s.title) for s in sections(document)]
+
+
+@api.get("/documents/{document}/sections/{number}", operation_id="read_section")
+def read_section(document: DocumentName, number: int) -> Section:
+    """Read one section of the policy wording or the claims manual."""
+    found = [s for s in sections(document) if s.number == number]
+    if not found:
+        raise HTTPException(404, f"Section {number} of {document} not found")
+    return found[0]
 
 
 @api.get("/agent/instructions", operation_id="get_agent_instructions")
-def get_agent_instructions() -> Text:
-    """Get the UnderCover Agent's instructions."""
-    return Text(text=INSTRUCTIONS.read_text(encoding="utf-8"))
+def get_agent_instructions() -> Instructions:
+    """Get the instructions for running the queue and for working a claim."""
+    return Instructions(
+        queue=(INSTRUCTIONS / "queue.md").read_text(encoding="utf-8"),
+        claim=(INSTRUCTIONS / "claim.md").read_text(encoding="utf-8"),
+    )
 
 
 @api.get("/handlers", operation_id="list_handlers")
@@ -368,6 +448,20 @@ def list_handlers(connection: Db) -> list[Handler]:
 def start_claim(claim_id: str, connection: Db) -> ClaimState:
     """Mark a claim as in progress while the agent works on it."""
     move(connection, claim_id, "start")
+    return claim_state(connection, claim_id)
+
+
+@api.post("/claims/{claim_id}/release", operation_id="release_claim")
+def release_claim(claim_id: str, connection: Db) -> ClaimState:
+    """Put back a claim that failed; at its second failure it's left for a handler."""
+    status_of(connection, claim_id)
+    failures = connection.execute(
+        "UPDATE claims SET failures = failures + 1"
+        " WHERE claim_id = ? AND status = 'in_progress' RETURNING failures",
+        (claim_id,),
+    ).fetchone()
+    last = failures is not None and failures["failures"] >= db.MAX_ATTEMPTS
+    move(connection, claim_id, "hand over" if last else "release")
     return claim_state(connection, claim_id)
 
 
@@ -469,6 +563,55 @@ def sign_off(claim_id: str, signer: SignOff, connection: Db) -> ClaimState:
     if paid.signed_off_by != handler.handler_id:
         raise HTTPException(409, f"{claim_id} is already paid")
     return claim_state(connection, claim_id)
+
+
+@api.post("/runs", operation_id="start_run")
+def start_run(new: NewRun, connection: Db) -> Run:
+    """Start a run of the queue, clearing up after any run that never finished."""
+    connection.execute(
+        "UPDATE runs SET status = 'stopped', finished_at = ? WHERE status = 'running'",
+        (now(),),
+    )
+    connection.execute(
+        "UPDATE claims SET status = 'waiting' WHERE status = 'in_progress'"
+    )
+    cursor = connection.execute(
+        "INSERT INTO runs (cap, status, summary, todos, started_at)"
+        " VALUES (?, 'running', '', '[]', ?)",
+        (new.cap, now()),
+    )
+    return run_of(connection, cursor.lastrowid or 0)
+
+
+@api.get("/runs/latest", operation_id="get_latest_run")
+def get_latest_run(connection: Db) -> Run | None:
+    """Get the latest run of the queue with its to-do list, if there's been one."""
+    found = connection.execute("SELECT MAX(run_id) AS run_id FROM runs").fetchone()
+    return run_of(connection, found["run_id"]) if found["run_id"] else None
+
+
+@api.post("/runs/{run_id}/todos", operation_id="record_todos")
+def record_todos(run_id: int, todos: Todos, connection: Db) -> Run:
+    """Replace a run's to-do list."""
+    run_of(connection, run_id)
+    connection.execute(
+        "UPDATE runs SET todos = ? WHERE run_id = ?",
+        (json.dumps([t.model_dump() for t in todos.todos]), run_id),
+    )
+    return run_of(connection, run_id)
+
+
+@api.post("/runs/{run_id}/finish", operation_id="finish_run")
+def finish_run(run_id: int, summary: Summary, connection: Db) -> Run:
+    """Finish a run with a short summary for the handlers."""
+    if run_of(connection, run_id).status != "running":
+        raise HTTPException(409, f"Run {run_id} has already finished")
+    connection.execute(
+        "UPDATE runs SET status = 'finished', summary = ?, finished_at = ?"
+        " WHERE run_id = ?",
+        (summary.summary, now(), run_id),
+    )
+    return run_of(connection, run_id)
 
 
 app.include_router(api)

@@ -81,9 +81,35 @@ def test_claim_history_leaves_out_personal_data():
         assert detail not in response.text
 
 
-def test_policy_wording():
-    wording = client.get("/api/v1/policy-wording").json()["text"]
-    assert wording.startswith("# UnderCover Travel Insurance: Policy Wording")
+def test_the_documents_are_listed_by_section():
+    manual = client.get("/api/v1/documents/claims_manual").json()
+    assert len(manual) == 14
+    assert manual[8] == {"number": 9, "title": "Repeat claims"}
+    assert len(client.get("/api/v1/documents/policy_wording").json()) == 12
+
+
+def test_a_section_is_read_on_its_own():
+    section = client.get("/api/v1/documents/claims_manual/sections/10").json()
+    assert section["title"] == "Meals without receipts"
+    assert section["text"].startswith("## 10. Meals without receipts\n")
+    assert "flat $35 per traveler" in section["text"]
+    assert "## 11." not in section["text"]
+    last = client.get("/api/v1/documents/policy_wording/sections/12").json()
+    assert last["text"].rstrip().endswith("named as a traveler on your policy record.")
+
+
+def test_unknown_documents_and_sections_are_not_found():
+    assert client.get("/api/v1/documents/policy_wording/sections/13").status_code == (
+        404
+    )
+    assert client.get("/api/v1/documents/handbook").status_code == 422
+    assert client.get("/api/v1/policy-wording").status_code == 404
+
+
+def test_the_instructions_for_both_agents():
+    instructions = client.get("/api/v1/agent/instructions").json()
+    assert instructions["queue"].startswith("# Running the queue")
+    assert instructions["claim"].startswith("# ")
 
 
 def test_list_handlers():

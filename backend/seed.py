@@ -9,8 +9,8 @@ from backend import db
 DATA = Path(__file__).parent.parent / "data"
 
 INSERTS = {
-    "claims": "INSERT INTO claims VALUES"
-    " (:claim_id, :policy_id, :customer_id, 'waiting', :data)",
+    "claims": "INSERT INTO claims (claim_id, policy_id, customer_id, status, data)"
+    " VALUES (:claim_id, :policy_id, :customer_id, 'waiting', :data)",
     "policies": "INSERT INTO policies VALUES (:policy_id, :data)",
     "customers": "INSERT INTO customers VALUES (:customer_id, :data)",
     "plans": "INSERT INTO plans VALUES (:plan, :data)",

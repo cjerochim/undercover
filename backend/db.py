@@ -14,6 +14,7 @@ CREATE TABLE claims (
     policy_id TEXT NOT NULL,
     customer_id TEXT NOT NULL,
     status TEXT NOT NULL,
+    failures INTEGER NOT NULL DEFAULT 0,
     data TEXT NOT NULL
 );
 CREATE TABLE policies (policy_id TEXT PRIMARY KEY, data TEXT NOT NULL);
@@ -44,6 +45,15 @@ CREATE TABLE steps (
     content TEXT NOT NULL,
     recorded_at TEXT NOT NULL
 );
+CREATE TABLE runs (
+    run_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cap INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    todos TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    finished_at TEXT
+);
 """
 
 # Each workflow move: the statuses a claim may be in, and the status it leaves.
@@ -52,13 +62,19 @@ MOVES: dict[str, tuple[set[str], str]] = {
     "decide": ({"in_progress"}, "decided"),
     "approve over the limit": ({"in_progress"}, "waiting_for_sign_off"),
     "sign off": ({"waiting_for_sign_off"}, "decided"),
+    "release": ({"in_progress"}, "waiting"),
+    "hand over": ({"in_progress"}, "needs_handler"),
 }
+
+# A claim that fails this many times is left for a handler.
+MAX_ATTEMPTS = 2
 
 STATUS_WORDS = {
     "waiting": "waiting",
     "in_progress": "in progress",
     "waiting_for_sign_off": "waiting for sign-off",
     "decided": "decided",
+    "needs_handler": "left for a handler",
 }
 
 
