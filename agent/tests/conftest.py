@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import main
+from agent import api
 from backend.main import app
 
 
@@ -9,5 +9,5 @@ from backend.main import app
 def backend(monkeypatch):
     """Point the agent at the test database's API in place of a running backend."""
     monkeypatch.setattr(
-        main, "backend", lambda: TestClient(app, base_url="http://testserver/api/v1")
+        api, "backend", lambda: TestClient(app, base_url="http://testserver/api/v1")
     )

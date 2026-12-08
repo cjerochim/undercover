@@ -3,7 +3,9 @@
 import argparse
 import sys
 
-from agent.main import get
+from dotenv import load_dotenv
+
+from agent.api import get
 from agent.queue_agent import run_queue
 
 parser = argparse.ArgumentParser(prog="agent", description="Work the claims queue.")
@@ -23,4 +25,5 @@ def main(argv: list[str]) -> None:
 
 
 if __name__ == "__main__":
+    load_dotenv(override=True)
     main(sys.argv[1:])

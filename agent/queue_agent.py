@@ -11,7 +11,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool, tool
 from pydantic import BaseModel
 
-from agent.main import get, model, post, retries, work_claim_once
+from agent.api import get, post
+from agent.claim_agent import model, retries, work_claim_once
 
 SHOWN = ["claim_id", "claim_type", "summary", "amount_claimed", "submitted_on"]
 

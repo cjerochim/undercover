@@ -1,7 +1,7 @@
 from langchain_core.messages import AIMessage
 
 from agent import __main__ as cli
-from agent import main, queue_agent
+from agent import claim_agent, queue_agent
 from agent.tests.stubs import api, approves, call, claim, failing, steps, stub
 
 TODOS = [
@@ -154,7 +154,7 @@ def test_the_run_checks_for_missed_claims_before_it_finishes():
 
 
 def test_a_run_on_named_claims_finishes_when_none_is_left_waiting():
-    main.work_claim_once("CLM-1003", approves("CLM-1003", 100.0))
+    claim_agent.work_claim_once("CLM-1003", approves("CLM-1003", 100.0))
     lines: list[str] = []
     run(
         2,
