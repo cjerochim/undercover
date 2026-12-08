@@ -29,11 +29,20 @@ When asked to implement the plan, as in "Please implement the plan for the pilot
 
 When the last phase is done, run `npm run check` and report the results.
 
+## Bugs, refactors and reviews
+
+- Fix a bug test-first: write a test that fails because of the bug, then fix it.
+- A refactor changes no behavior and goes in its own commits, never with a behavior change.
+- An API change is deliberate: delete `backend/tests/openapi.json`, rerun the tests and commit the new snapshot with the change. A refactor never changes it.
+- A human review goes in `docs/HUMAN_REVIEW_<NAME>.md` and is applied as a refactor. When a review sets a new rule, add it to `docs/CODE_STANDARDS.md`.
+
 ## Rules
 
 - Add tests with each change. Tests never call a model; use a stub model.
 - Outside a plan, commit each change once you have checked it.
 - Run `npm run check` before you hand work over.
+- Before you hand work over, have the diff reviewed against `docs/CODE_STANDARDS.md` by a reviewer who doesn't see your reasoning (a subagent given only the code and the standards, or `/code-review`), and fix what holds up. File sizes and the order of a feature's file are checked here, not by a tool.
+- Stage only the files of the change, never `git add -A` or `git add .`, so no unrelated work is swept in.
 - Never use `git commit --no-verify`.
 - Never lower a threshold, turn off a rule or exclude a file to get a green run. If a rule looks wrong, stop and ask.
 - Keep `docs/STATUS.md` up to date.
