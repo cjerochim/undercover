@@ -71,9 +71,10 @@ addopts = "--import-mode=importlib --cov --cov-report=term-missing"
 [tool.coverage.run]
 source = ["backend", "agent"]
 omit = ["*/tests/*"]
+branch = true
 
 [tool.coverage.report]
-fail_under = 80
+fail_under = 95
 
 [tool.pyright]
 include = ["backend", "agent", "conftest.py"]

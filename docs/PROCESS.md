@@ -4,8 +4,8 @@
 
 `npm run check` runs every check:
 
-- Python: ruff (lint and format), pyright, and pytest with 80% coverage
-- TypeScript: ESLint, Prettier, tsc, and vitest with 80% coverage
+- Python: ruff (lint and format), pyright in strict mode, and pytest with 95% coverage, branches included
+- TypeScript: ESLint, Prettier, tsc, and vitest with 95% of statements and 85% of branches covered
 - Playwright end-to-end tests
 
 The pre-commit hook runs the format, lint, type and unit test checks on every commit.
