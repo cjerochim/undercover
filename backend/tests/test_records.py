@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -5,6 +8,8 @@ from backend import db, seed
 from backend.main import app
 
 client = TestClient(app)
+
+API_SNAPSHOT = Path(__file__).parent / "openapi.json"
 
 
 def test_health():
@@ -149,3 +154,11 @@ def test_every_operation_follows_the_api_rules():
                 body = operation["requestBody"]["content"]["application/json"]
                 model = models[body["schema"]["$ref"].split("/")[-1]]
                 assert set(model["properties"]) == set(model["required"])
+
+
+def test_the_api_matches_its_snapshot():
+    """An API change is deliberate: delete openapi.json and rerun to record it."""
+    schema = json.dumps(app.openapi(), indent=2, sort_keys=True) + "\n"
+    if not API_SNAPSHOT.exists():
+        API_SNAPSHOT.write_text(schema, encoding="utf-8")
+    assert schema == API_SNAPSHOT.read_text(encoding="utf-8")
