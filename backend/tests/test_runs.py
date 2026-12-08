@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi.testclient import TestClient
 
 from backend import seed
@@ -16,7 +18,7 @@ def status(claim_id: str) -> str:
     return client.get(f"/claims/{claim_id}").json()["status"]
 
 
-def fail(claim_id: str) -> dict:
+def fail(claim_id: str) -> dict[str, Any]:
     client.post(f"/claims/{claim_id}/start")
     return client.post(f"/claims/{claim_id}/release").json()
 

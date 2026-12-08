@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from threading import Lock
 from typing import Any, Literal
 
-from langchain.agents import create_agent
+from langchain.agents import create_agent  # pyright: ignore[reportUnknownVariableType]
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool, tool
 from pydantic import BaseModel
@@ -31,7 +31,7 @@ class Run:
     scope: list[str]
     claim_llm: Callable[[str], BaseChatModel | None]
     report: Callable[[str], None]
-    taken: set[str] = field(default_factory=set)
+    taken: set[str] = field(default_factory=set[str])
     lock: Lock = field(default_factory=Lock)
 
     def waiting(self) -> list[dict[str, Any]]:
@@ -124,7 +124,7 @@ def run_queue(
         if claim_ids
         else f"Work the queue, up to {cap} claims."
     )
-    result = agent.invoke(
+    result = agent.invoke(  # pyright: ignore[reportUnknownMemberType]
         {"messages": [{"role": "user", "content": request}]},
         config={"recursion_limit": 40 + 12 * cap},
     )

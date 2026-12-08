@@ -1,5 +1,6 @@
 """Stub models and helpers shared by the agent tests. No model is ever called."""
 
+from collections.abc import Iterator
 from typing import Any
 from uuid import uuid4
 
@@ -15,7 +16,7 @@ api = TestClient(app, base_url="http://testserver/api/v1")
 class StubModel(GenericFakeChatModel):
     """A chat model that gives scripted replies in place of a real model."""
 
-    def bind_tools(self, tools, **kwargs):
+    def bind_tools(self, tools: Any, **kwargs: Any) -> "StubModel":
         return self
 
 
@@ -32,7 +33,7 @@ def stub(*replies: AIMessage) -> StubModel:
 def failing(*replies: AIMessage) -> StubModel:
     """A stub model that gives its replies, then fails as a timed-out model would."""
 
-    def messages():
+    def messages() -> Iterator[AIMessage]:
         yield from replies
         raise TimeoutError("The model took too long")
 
@@ -63,11 +64,11 @@ def approves(claim_id: str, payout: float, payments: int = 1) -> StubModel:
     )
 
 
-def claim(claim_id: str) -> dict:
+def claim(claim_id: str) -> dict[str, Any]:
     return api.get(f"/claims/{claim_id}").json()
 
 
-def steps(claim_id: str) -> list[dict]:
+def steps(claim_id: str) -> list[dict[str, Any]]:
     return api.get(f"/claims/{claim_id}/steps").json()
 
 

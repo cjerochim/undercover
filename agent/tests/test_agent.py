@@ -1,5 +1,7 @@
 import json
+from typing import Any
 
+import pytest
 from langchain_core.messages import AIMessage
 
 from agent import claim_agent
@@ -81,11 +83,11 @@ def test_every_step_is_recorded_in_order():
     assert "Maya Patel" in recorded[1]["content"]
 
 
-def test_the_instructions_come_from_the_api(monkeypatch):
-    prompts = []
-    create_agent = claim_agent.create_agent
+def test_the_instructions_come_from_the_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    prompts: list[str] = []
+    create_agent = claim_agent.create_agent  # pyright: ignore[reportUnknownVariableType, reportUnknownMemberType]
 
-    def spy(model, tools, system_prompt, middleware):
+    def spy(model: Any, tools: Any, system_prompt: str, middleware: Any) -> Any:
         prompts.append(system_prompt)
         return create_agent(
             model, tools=tools, system_prompt=system_prompt, middleware=middleware
@@ -104,7 +106,7 @@ def test_a_decided_claim_is_not_worked_again():
     )
 
 
-def test_model_name(monkeypatch):
+def test_model_name(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.delenv("MODEL_NAME", raising=False)
     assert claim_agent.model().model_name == "deepseek/deepseek-v4.1-flash"

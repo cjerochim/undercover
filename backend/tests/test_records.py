@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from backend import db, seed
@@ -13,7 +14,7 @@ def test_health():
     assert client.get("/api/health").status_code == 404
 
 
-def test_seed_says_what_went_in(capsys):
+def test_seed_says_what_went_in(capsys: pytest.CaptureFixture[str]) -> None:
     seed.main()
     assert capsys.readouterr().out == (
         "Seeded 25 claims, 50 policies, 49 customers, 3 plans, 3 add-ons, 3 handlers\n"

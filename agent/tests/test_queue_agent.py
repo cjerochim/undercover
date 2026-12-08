@@ -1,3 +1,8 @@
+from collections.abc import Callable, Sequence
+from typing import Any
+
+import pytest
+from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
 
 from agent import __main__ as cli
@@ -32,7 +37,13 @@ def claim_models(**failures: int):
     return model_for
 
 
-def run(cap: int, *replies: AIMessage, claim_ids=(), claim_llm=None, report=None):
+def run(
+    cap: int,
+    *replies: AIMessage,
+    claim_ids: Sequence[str] = (),
+    claim_llm: Callable[[str], BaseChatModel | None] | None = None,
+    report: Callable[[str], None] | None = None,
+) -> str:
     return queue_agent.run_queue(
         cap,
         list(claim_ids),
@@ -42,7 +53,7 @@ def run(cap: int, *replies: AIMessage, claim_ids=(), claim_llm=None, report=None
     )
 
 
-def latest() -> dict:
+def latest() -> dict[str, Any]:
     return api.get("/runs/latest").json()
 
 
@@ -177,11 +188,13 @@ def test_a_run_that_stops_without_finishing_is_finished():
     assert latest()["status"] == "finished"
 
 
-def test_the_queue_agent_gets_its_own_instructions(monkeypatch):
-    prompts = []
-    create_agent = queue_agent.create_agent
+def test_the_queue_agent_gets_its_own_instructions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    prompts: list[str] = []
+    create_agent = queue_agent.create_agent  # pyright: ignore[reportUnknownVariableType, reportUnknownMemberType]
 
-    def spy(model, tools, system_prompt, middleware):
+    def spy(model: Any, tools: Any, system_prompt: str, middleware: Any) -> Any:
         prompts.append(system_prompt)
         return create_agent(
             model, tools=tools, system_prompt=system_prompt, middleware=middleware
@@ -193,13 +206,16 @@ def test_the_queue_agent_gets_its_own_instructions(monkeypatch):
     assert prompts[0].startswith("# Running the queue")
 
 
-def test_the_command_line(monkeypatch, capsys):
-    calls = []
-    monkeypatch.setattr(
-        cli,
-        "run_queue",
-        lambda cap, claim_ids: calls.append((cap, claim_ids)) or "Done.",
-    )
+def test_the_command_line(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[tuple[int, list[str]]] = []
+
+    def run_queue(cap: int, claim_ids: list[str]) -> str:
+        calls.append((cap, claim_ids))
+        return "Done."
+
+    monkeypatch.setattr(cli, "run_queue", run_queue)
     cli.main([])
     cli.main(["--cap", "5"])
     cli.main(["--cap", "99"])
@@ -213,7 +229,12 @@ def test_the_command_line(monkeypatch, capsys):
     assert capsys.readouterr().out.splitlines() == ["Done."] * 4
 
 
-def test_the_command_line_with_nothing_waiting(monkeypatch, capsys):
-    monkeypatch.setattr(cli, "get", lambda _: [])
+def test_the_command_line_with_nothing_waiting(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def get(_: str) -> list[dict[str, Any]]:
+        return []
+
+    monkeypatch.setattr(cli, "get", get)
     cli.main([])
     assert capsys.readouterr().out == "No claims are waiting.\n"

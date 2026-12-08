@@ -1,6 +1,6 @@
 """The UnderCover backend: the app, its health check and the routers."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI
@@ -10,7 +10,7 @@ from backend.seed import seed
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     """Seed the database the first time the backend starts."""
     if not db.path().exists():
         seed()

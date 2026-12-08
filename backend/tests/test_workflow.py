@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
+from typing import Any
 
 from fastapi.testclient import TestClient
 
@@ -27,15 +28,15 @@ DECLINE = {
 }
 
 
-def post(path: str, body: dict | None = None):
+def post(path: str, body: dict[str, Any] | None = None):
     return client.post(f"/api/v1/claims/{path}", json=body)
 
 
-def claim(claim_id: str) -> dict:
+def claim(claim_id: str) -> dict[str, Any]:
     return client.get(f"/api/v1/claims/{claim_id}").json()
 
 
-def decide(claim_id: str, decision: dict) -> dict:
+def decide(claim_id: str, decision: dict[str, Any]) -> dict[str, Any]:
     post(f"{claim_id}/start")
     return post(f"{claim_id}/decision", decision).json()
 
@@ -113,7 +114,7 @@ def test_racing_decisions_decide_once():
         with db.connect() as connection:
             barrier.wait()
             return claims.record_decision(
-                "CLM-1001", claims.NewDecision(**APPROVE_420), connection
+                "CLM-1001", claims.NewDecision.model_validate(APPROVE_420), connection
             )
 
     with ThreadPoolExecutor(2) as pool:

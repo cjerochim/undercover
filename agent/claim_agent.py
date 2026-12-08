@@ -6,7 +6,7 @@ from typing import Any, Literal
 from uuid import uuid4
 
 import openai
-from langchain.agents import create_agent
+from langchain.agents import create_agent  # pyright: ignore[reportUnknownVariableType]
 from langchain.agents.middleware import (
     AgentMiddleware,
     ModelCallLimitMiddleware,
@@ -168,7 +168,7 @@ def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
     )
     seen = 1  # the request below
     reply = ""
-    for state in agent.stream(
+    for state in agent.stream(  # pyright: ignore[reportUnknownMemberType]
         {"messages": [{"role": "user", "content": f"Decide claim {claim_id}."}]},
         config={"configurable": {"thread_id": thread_id}},
         stream_mode="values",
