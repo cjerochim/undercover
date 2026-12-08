@@ -297,20 +297,35 @@ def claim_state(connection: sqlite3.Connection, claim_id: str) -> ClaimState:
     )
 
 
+def moved(connection: sqlite3.Connection, claim_id: str, action: str) -> bool:
+    """Move a claim along the workflow if its status allows, in one statement."""
+    needs, leaves = db.MOVES[action]
+    return (
+        connection.execute(
+            "UPDATE claims SET status = ? WHERE claim_id = ?"
+            " AND status IN (SELECT value FROM json_each(?))",
+            (leaves, claim_id, json.dumps(sorted(needs))),
+        ).rowcount
+        > 0
+    )
+
+
+def refusal(
+    connection: sqlite3.Connection, claim_id: str, action: str
+) -> HTTPException:
+    """Explain why a claim can't make a move."""
+    needs, _ = db.MOVES[action]
+    status = db.STATUS_WORDS[status_of(connection, claim_id)]
+    allowed = " or ".join(db.STATUS_WORDS[s] for s in sorted(needs))
+    return HTTPException(
+        409, f"{claim_id} is {status}; to {action} it must be {allowed}"
+    )
+
+
 def move(connection: sqlite3.Connection, claim_id: str, action: str) -> None:
     """Move a claim along the workflow, or raise a 409 if it can't make the move."""
-    needs, leaves = db.MOVES[action]
-    moved = connection.execute(
-        "UPDATE claims SET status = ? WHERE claim_id = ?"
-        " AND status IN (SELECT value FROM json_each(?))",
-        (leaves, claim_id, json.dumps(sorted(needs))),
-    )
-    if moved.rowcount == 0:
-        status = db.STATUS_WORDS[status_of(connection, claim_id)]
-        allowed = " or ".join(db.STATUS_WORDS[s] for s in sorted(needs))
-        raise HTTPException(
-            409, f"{claim_id} is {status}; to {action} it must be {allowed}"
-        )
+    if not moved(connection, claim_id, action):
+        raise refusal(connection, claim_id, action)
 
 
 def sections(document: DocumentName) -> list[Section]:
@@ -495,11 +510,11 @@ def list_steps(claim_id: str, connection: Db) -> list[Step]:
 @api.post("/claims/{claim_id}/decision", operation_id="record_decision")
 def record_decision(claim_id: str, decision: NewDecision, connection: Db) -> ClaimState:
     """Record the decision on a claim; an approval over the limit waits for sign-off."""
-    if decision_of(connection, claim_id) is None:
-        over_limit = decision.outcome == "approve" and decision.payout > APPROVAL_LIMIT
-        move(connection, claim_id, "approve over the limit" if over_limit else "decide")
+    over_limit = decision.outcome == "approve" and decision.payout > APPROVAL_LIMIT
+    action = "approve over the limit" if over_limit else "decide"
+    if moved(connection, claim_id, action):
         connection.execute(
-            "INSERT INTO decisions VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+            "INSERT INTO decisions VALUES (?, ?, ?, ?, ?, ?)",
             (
                 claim_id,
                 decision.outcome,
@@ -510,7 +525,9 @@ def record_decision(claim_id: str, decision: NewDecision, connection: Db) -> Cla
             ),
         )
     recorded = decision_of(connection, claim_id)
-    if recorded and NewDecision.model_validate(recorded.model_dump()) != decision:
+    if recorded is None:
+        raise refusal(connection, claim_id, action)
+    if NewDecision.model_validate(recorded.model_dump()) != decision:
         raise HTTPException(
             409,
             f"{claim_id} already has a different decision:"

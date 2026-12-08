@@ -103,6 +103,23 @@ def test_racing_payments_pay_once():
     assert payments() == 1
 
 
+def test_racing_decisions_decide_once():
+    post("CLM-1001/start")
+    barrier = Barrier(2)
+
+    def record(_: int) -> main.ClaimState:
+        with db.connect() as connection:
+            barrier.wait()
+            return main.record_decision(
+                "CLM-1001", main.NewDecision(**APPROVE_420), connection
+            )
+
+    with ThreadPoolExecutor(2) as pool:
+        first, second = pool.map(record, range(2))
+    assert first == second
+    assert first.status == "decided"
+
+
 def test_a_declined_claim_is_not_paid():
     assert decide("CLM-1001", DECLINE)["status"] == "decided"
     refused = post("CLM-1001/payment", {"amount": 420.0})
