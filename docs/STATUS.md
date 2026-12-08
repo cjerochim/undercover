@@ -1,6 +1,11 @@
 # Status
 
-The pilot from `docs/PLAN.md` and the harness from `docs/PLAN_HARNESS.md` are built: all phases of both are done.
+The pilot from `docs/PLAN.md` and the harness from `docs/PLAN_HARNESS.md` are built: all phases of both are done. The refactor from `docs/HUMAN_REVIEW_HARNESS.md` is done.
+
+## Layout
+
+- `backend/`: `main.py` (the app, health and the routers), `db.py` (connection, schema, the `MOVES` table and shared helpers), `claims.py`, `records.py` and `runs.py` (each a feature's models, storage and routes), and `seed.py`.
+- `agent/`: `api.py` (the client for the backend's API), `claim_agent.py`, `queue_agent.py`, and `__main__.py` (the command line, which loads `.env`).
 
 ## Built
 
