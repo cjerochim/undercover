@@ -1,10 +1,15 @@
-"""The UnderCover database: the connection, the schema and the status table."""
+"""The UnderCover database: connection, schema, workflow and shared helpers."""
 
+import json
 import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Annotated, Any, Literal
+
+from fastapi import Depends, HTTPException
 
 DEFAULT_PATH = Path(__file__).parent / "undercover.db"
 
@@ -56,6 +61,10 @@ CREATE TABLE runs (
 );
 """
 
+Status = Literal[
+    "waiting", "in_progress", "waiting_for_sign_off", "decided", "needs_handler"
+]
+
 # Each workflow move: the statuses a claim may be in, and the status it leaves.
 MOVES: dict[str, tuple[set[str], str]] = {
     "start": ({"waiting", "in_progress"}, "in_progress"),
@@ -96,3 +105,71 @@ def connect() -> Iterator[sqlite3.Connection]:
             yield connection
     finally:
         connection.close()
+
+
+def database() -> Iterator[sqlite3.Connection]:
+    """Give each request its own connection."""
+    with connect() as connection:
+        yield connection
+
+
+Db = Annotated[sqlite3.Connection, Depends(database)]
+
+
+def record(connection: sqlite3.Connection, query: str, key: str) -> dict[str, Any]:
+    """Return the JSON record a query finds by its key, or raise a 404."""
+    found = connection.execute(query, (key,)).fetchone()
+    if found is None:
+        raise HTTPException(404, f"{key} not found")
+    return json.loads(found["data"])
+
+
+def money(amount: float) -> str:
+    """Format an amount in US dollars, such as $1,250.00."""
+    return f"${amount:,.2f}"
+
+
+def now() -> str:
+    """Return the time now in UTC."""
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def status_of(connection: sqlite3.Connection, claim_id: str) -> Status:
+    """Return a claim's status, or raise a 404."""
+    found = connection.execute(
+        "SELECT status FROM claims WHERE claim_id = ?", (claim_id,)
+    ).fetchone()
+    if found is None:
+        raise HTTPException(404, f"{claim_id} not found")
+    return found["status"]
+
+
+def moved(connection: sqlite3.Connection, claim_id: str, action: str) -> bool:
+    """Move a claim along the workflow if its status allows, in one statement."""
+    needs, leaves = MOVES[action]
+    return (
+        connection.execute(
+            "UPDATE claims SET status = ? WHERE claim_id = ?"
+            " AND status IN (SELECT value FROM json_each(?))",
+            (leaves, claim_id, json.dumps(sorted(needs))),
+        ).rowcount
+        > 0
+    )
+
+
+def refusal(
+    connection: sqlite3.Connection, claim_id: str, action: str
+) -> HTTPException:
+    """Explain why a claim can't make a move."""
+    needs, _ = MOVES[action]
+    status = STATUS_WORDS[status_of(connection, claim_id)]
+    allowed = " or ".join(STATUS_WORDS[s] for s in sorted(needs))
+    return HTTPException(
+        409, f"{claim_id} is {status}; to {action} it must be {allowed}"
+    )
+
+
+def move(connection: sqlite3.Connection, claim_id: str, action: str) -> None:
+    """Move a claim along the workflow, or raise a 409 if it can't make the move."""
+    if not moved(connection, claim_id, action):
+        raise refusal(connection, claim_id, action)

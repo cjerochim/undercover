@@ -3,7 +3,7 @@ from threading import Barrier
 
 from fastapi.testclient import TestClient
 
-from backend import db, main, seed
+from backend import claims, db, seed
 from backend.main import app
 
 client = TestClient(app)
@@ -92,10 +92,12 @@ def test_racing_payments_pay_once():
     decide("CLM-1001", APPROVE_420)
     barrier = Barrier(2)
 
-    def pay(_: int) -> main.Payment:
+    def pay(_: int) -> claims.Payment:
         with db.connect() as connection:
             barrier.wait()
-            return main.pay_claim("CLM-1001", main.NewPayment(amount=420.0), connection)
+            return claims.pay_claim(
+                "CLM-1001", claims.NewPayment(amount=420.0), connection
+            )
 
     with ThreadPoolExecutor(2) as pool:
         first, second = pool.map(pay, range(2))
@@ -107,11 +109,11 @@ def test_racing_decisions_decide_once():
     post("CLM-1001/start")
     barrier = Barrier(2)
 
-    def record(_: int) -> main.ClaimState:
+    def record(_: int) -> claims.ClaimState:
         with db.connect() as connection:
             barrier.wait()
-            return main.record_decision(
-                "CLM-1001", main.NewDecision(**APPROVE_420), connection
+            return claims.record_decision(
+                "CLM-1001", claims.NewDecision(**APPROVE_420), connection
             )
 
     with ThreadPoolExecutor(2) as pool:
